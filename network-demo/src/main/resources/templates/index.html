@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算机网络知识体系</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 自定义全局样式 -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                🖧 计算机网络
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbarNav" aria-controls="navbarNav"
+                    aria-expanded="false" aria-label="切换导航">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/tcp">
+                            <i class="bi bi-arrow-repeat"></i> TCP三次握手与四次挥手
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/route">
+                            <i class="bi bi-signpost-2"></i> 路由转发
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/scenario">
+                            <i class="bi bi-diagram-3"></i> 综合网络场景模拟
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/knowledge">
+                            <i class="bi bi-book"></i> 五层模型知识库
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/graph">
+                            <i class="bi bi-geo-alt"></i> 知识图谱
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <main class="container main-content">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="text-center mt-5 pt-5">
+                    <h1 class="display-4 fw-bold text-primary mb-3">
+                        计算机网络知识体系
+                    </h1>
+                    <p class="lead text-muted mb-4">
+                        交互式展示系统 — 从 TCP/IP 协议栈到路由转发，从五层模型到综合场景模拟
+                    </p>
+                    <hr class="my-5">
+                </div>
+
+                <!-- 功能卡片 -->
+                <div class="row g-4 mt-3">
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feature-card h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="feature-icon mb-3">🤝</div>
+                                <h5 class="card-title">TCP三次握手与四次挥手</h5>
+                                <p class="card-text text-muted">
+                                    可视化展示 TCP 连接建立与释放的完整过程，理解 SYN/ACK/FIN 等标志位的作用。
+                                </p>
+                                <a href="/tcp" class="btn btn-outline-primary stretched-link">进入学习</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feature-card h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="feature-icon mb-3">📍</div>
+                                <h5 class="card-title">路由转发</h5>
+                                <p class="card-text text-muted">
+                                    深入理解路由器工作原理，包括路由表构建、最长前缀匹配与转发决策。
+                                </p>
+                                <a href="/route" class="btn btn-outline-primary stretched-link">进入学习</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feature-card h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="feature-icon mb-3">🌐</div>
+                                <h5 class="card-title">综合网络场景模拟</h5>
+                                <p class="card-text text-muted">
+                                    模拟真实网络环境中的数据传输、拥塞控制、丢包重传等综合场景。
+                                </p>
+                                <a href="/scenario" class="btn btn-outline-primary stretched-link">进入学习</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feature-card h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="feature-icon mb-3">📚</div>
+                                <h5 class="card-title">五层模型知识库</h5>
+                                <p class="card-text text-muted">
+                                    系统学习物理层、数据链路层、网络层、传输层、应用层的核心知识。
+                                </p>
+                                <a href="/knowledge" class="btn btn-outline-primary stretched-link">进入学习</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feature-card h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <div class="feature-icon mb-3">🗺️</div>
+                                <h5 class="card-title">知识图谱</h5>
+                                <p class="card-text text-muted">
+                                    以图谱形式展示计算机网络各知识点之间的关联关系，构建全局知识视图。
+                                </p>
+                                <a href="/graph" class="btn btn-outline-primary stretched-link">进入学习</a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 占位卡片保持布局 -->
+                    <div class="col-md-6 col-lg-4 d-none d-md-block"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer mt-auto py-4 bg-dark text-white text-center">
+        <div class="container">
+            <small>计算机网络知识体系交互式展示系统 &copy; 2026 — Spring Boot + Thymeleaf + Bootstrap</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle (含 Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

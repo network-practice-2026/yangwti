@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识图谱 - 计算机网络</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- ECharts 5 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        .graph-container {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        #graphChart {
+            width: 100%;
+            height: 580px;
+        }
+        .detail-panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.3rem 1.3rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            min-height: 200px;
+        }
+        .detail-placeholder {
+            text-align: center;
+            color: #b0b0b0;
+            padding: 2.5rem 1rem;
+        }
+        .detail-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 0.8rem;
+            display: block;
+        }
+        .layer-badge {
+            display: inline-block;
+            padding: 0.2em 0.6em;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #fff;
+        }
+        .layer-app       { background: #3498db; }
+        .layer-transport { background: #2ecc71; }
+        .layer-network   { background: #e67e22; }
+        .layer-datalink  { background: #9b59b6; }
+        .layer-physical  { background: #1abc9c; }
+
+        .legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1.4rem;
+            justify-content: center;
+        }
+        .legend-dot {
+            display: inline-block;
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🖧 计算机网络</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarNav" aria-controls="navbarNav"
+                aria-expanded="false" aria-label="切换导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/tcp">TCP三次握手与四次挥手</a></li>
+                <li class="nav-item"><a class="nav-link" href="/route">路由转发</a></li>
+                <li class="nav-item"><a class="nav-link" href="/scenario">综合网络场景模拟</a></li>
+                <li class="nav-item"><a class="nav-link" href="/knowledge">五层模型知识库</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/graph">知识图谱</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container main-content">
+    <div class="row g-4">
+
+        <!-- ===== 左侧：ECharts 图谱 ===== -->
+        <div class="col-lg-8">
+            <div class="graph-container">
+                <div id="graphChart"></div>
+            </div>
+            <!-- 图例 -->
+            <div class="legend-row mt-2 small text-muted">
+                <span><span class="legend-dot" style="background:#c0392b;"></span>根节点</span>
+                <span><span class="legend-dot" style="background:#3498db;"></span>应用层</span>
+                <span><span class="legend-dot" style="background:#2ecc71;"></span>传输层</span>
+                <span><span class="legend-dot" style="background:#e67e22;"></span>网络层</span>
+                <span><span class="legend-dot" style="background:#9b59b6;"></span>数据链路层</span>
+                <span><span class="legend-dot" style="background:#1abc9c;"></span>物理层</span>
+                <span class="text-muted">| 🖱️ 拖拽 · 滚轮缩放 · 点击查看详情</span>
+            </div>
+        </div>
+
+        <!-- ===== 右侧：详情面板 ===== -->
+        <div class="col-lg-4">
+            <div class="detail-panel" id="detailPanel">
+                <div class="detail-placeholder" id="detailPlaceholder">
+                    <i class="fas fa-hand-pointer text-muted"></i>
+                    <p class="mb-1 fw-semibold">点击图谱中的节点</p>
+                    <p class="small">查看该知识点的详细描述</p>
+                </div>
+                <div id="detailContent" style="display:none;">
+                    <h6 class="mb-2" id="detailTitle"></h6>
+                    <div class="mb-2">
+                        <span id="detailLayerBadge" class="layer-badge"></span>
+                        <span class="badge bg-secondary ms-1" id="detailCategory"></span>
+                    </div>
+                    <hr class="my-2">
+                    <p class="small mb-0" id="detailText" style="line-height:1.7;"></p>
+                    <div class="mt-2 text-muted small">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        <a href="/knowledge" class="text-decoration-none">前往知识库查看更多</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<footer class="footer mt-auto py-3 bg-dark text-white text-center">
+    <div class="container"><small>计算机网络知识体系交互式展示系统 &copy; 2026</small></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// ==================== 图谱节点与边定义 ====================
+
+// ── 节点 ──
+var nodes = [
+    // 根
+    { name: '计算机网络', category: 0, symbolSize: 58, layer: 'root' },
+
+    // 五层
+    { name: '应用层',       category: 1, symbolSize: 44, layer: 'application' },
+    { name: '传输层',       category: 2, symbolSize: 44, layer: 'transport' },
+    { name: '网络层',       category: 3, symbolSize: 44, layer: 'network' },
+    { name: '数据链路层',   category: 4, symbolSize: 44, layer: 'datalink' },
+    { name: '物理层',       category: 5, symbolSize: 44, layer: 'physical' },
+
+    // ─ 应用层协议 ─
+    { name: 'HTTP',  category: 1, symbolSize: 30, layer: 'application' },
+    { name: 'DNS',   category: 1, symbolSize: 30, layer: 'application' },
+    { name: 'FTP',   category: 1, symbolSize: 30, layer: 'application' },
+
+    // ─ 传输层协议 ─
+    { name: 'TCP',   category: 2, symbolSize: 30, layer: 'transport' },
+    { name: 'UDP',   category: 2, symbolSize: 30, layer: 'transport' },
+
+    // ─ 网络层协议 ─
+    { name: 'IP',    category: 3, symbolSize: 30, layer: 'network' },
+    { name: 'ICMP',  category: 3, symbolSize: 30, layer: 'network' },
+    { name: 'ARP',   category: 3, symbolSize: 30, layer: 'network' },
+
+    // ─ 数据链路层 ─
+    { name: '以太网', category: 4, symbolSize: 30, layer: 'datalink' },
+    { name: '交换机', category: 4, symbolSize: 30, layer: 'datalink' },
+    { name: 'MAC地址', category: 4, symbolSize: 30, layer: 'datalink' },
+
+    // ─ 物理层 ─
+    { name: '双绞线', category: 5, symbolSize: 30, layer: 'physical' },
+    { name: '光纤',   category: 5, symbolSize: 30, layer: 'physical' },
+    { name: '中继器', category: 5, symbolSize: 30, layer: 'physical' }
+];
+
+// ── 边 ──
+var edges = [
+    // 根 → 五层
+    { source: '计算机网络', target: '应用层' },
+    { source: '计算机网络', target: '传输层' },
+    { source: '计算机网络', target: '网络层' },
+    { source: '计算机网络', target: '数据链路层' },
+    { source: '计算机网络', target: '物理层' },
+
+    // 应用层 → 协议
+    { source: '应用层', target: 'HTTP' },
+    { source: '应用层', target: 'DNS' },
+    { source: '应用层', target: 'FTP' },
+
+    // 传输层 → 协议
+    { source: '传输层', target: 'TCP' },
+    { source: '传输层', target: 'UDP' },
+
+    // 网络层 → 协议
+    { source: '网络层', target: 'IP' },
+    { source: '网络层', target: 'ICMP' },
+    { source: '网络层', target: 'ARP' },
+
+    // 数据链路层 → 概念
+    { source: '数据链路层', target: '以太网' },
+    { source: '数据链路层', target: '交换机' },
+    { source: '数据链路层', target: 'MAC地址' },
+
+    // 物理层 → 介质/设备
+    { source: '物理层', target: '双绞线' },
+    { source: '物理层', target: '光纤' },
+    { source: '物理层', target: '中继器' },
+
+    // ── 跨层关联 ──
+    { source: 'HTTP', target: 'TCP',   lineStyle: { type: 'dashed', color: '#bbb' } },
+    { source: 'FTP',  target: 'TCP',   lineStyle: { type: 'dashed', color: '#bbb' } },
+    { source: 'DNS',  target: 'UDP',   lineStyle: { type: 'dashed', color: '#bbb' } },
+    { source: 'ARP',  target: 'MAC地址', lineStyle: { type: 'dashed', color: '#bbb' } },
+    { source: 'IP',   target: '以太网',  lineStyle: { type: 'dashed', color: '#bbb' } }
+];
+
+// ==================== ECharts 初始化 ====================
+(function() {
+    var chartDom = document.getElementById('graphChart');
+    var chart = echarts.init(chartDom);
+
+    // 分类颜色
+    var categories = [
+        { name: '根节点',     itemStyle: { color: '#c0392b' } },
+        { name: '应用层',     itemStyle: { color: '#3498db' } },
+        { name: '传输层',     itemStyle: { color: '#2ecc71' } },
+        { name: '网络层',     itemStyle: { color: '#e67e22' } },
+        { name: '数据链路层', itemStyle: { color: '#9b59b6' } },
+        { name: '物理层',     itemStyle: { color: '#1abc9c' } }
+    ];
+
+    var option = {
+        tooltip: {
+            formatter: function(params) {
+                if (params.dataType === 'node') {
+                    var d = params.data;
+                    var layerNames = {
+                        'root': '根节点',
+                        'application': '应用层', 'transport': '传输层',
+                        'network': '网络层', 'datalink': '数据链路层', 'physical': '物理层'
+                    };
+                    return '<b>' + d.name + '</b><br/>' +
+                           '所属层：' + (layerNames[d.layer] || d.layer) +
+                           '<br/><small class="text-muted">点击查看详情</small>';
+                }
+                if (params.dataType === 'edge') {
+                    var src = params.data.source;
+                    var tgt = params.data.target;
+                    var dash = params.data.lineStyle && params.data.lineStyle.type === 'dashed';
+                    return (dash ? '<i>跨层关联</i><br/>' : '层次归属<br/>') + src + ' → ' + tgt;
+                }
+                return '';
+            }
+        },
+        legend: {
+            data: categories.map(function(c) { return c.name; }),
+            orient: 'horizontal',
+            bottom: 0,
+            textStyle: { fontSize: 11 }
+        },
+        series: [{
+            type: 'graph',
+            layout: 'force',
+            roam: true,
+            draggable: true,
+            categories: categories,
+            data: nodes,
+            edges: edges,
+            label: {
+                show: true,
+                position: 'right',
+                fontSize: 11,
+                color: '#333',
+                formatter: function(p) { return p.name; }
+            },
+            labelLayout: { hideOverlap: true },
+            force: {
+                repulsion: 280,
+                gravity: 0.08,
+                edgeLength: [100, 220],
+                layoutAnimation: true
+            },
+            emphasis: {
+                focus: 'adjacency',
+                lineStyle: { width: 4 },
+                itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,0,0,0.3)' }
+            },
+            lineStyle: {
+                color: '#ccc',
+                curveness: 0.15,
+                opacity: 0.7
+            },
+            edgeSymbol: ['none', 'none']
+        }]
+    };
+
+    chart.setOption(option);
+
+    // ==================== 点击事件 ====================
+    chart.on('click', function(params) {
+        if (params.dataType === 'node') {
+            var nodeName = params.data.name;
+            // 对于"计算机网络"根节点，直接展示描述
+            if (nodeName === '计算机网络') {
+                showDetail({
+                    found: true,
+                    title: '计算机网络',
+                    content: '计算机网络是指将地理位置不同的、具有独立功能的多台计算机及其外部设备，通过通信线路连接起来，在网络操作系统、网络管理软件及网络通信协议的管理和协调下，实现资源共享和信息传递的计算机系统。按照覆盖范围可分为局域网（LAN）、城域网（MAN）和广域网（WAN）。按照 OSI/RM 或 TCP/IP 模型，计算机网络通常被划分为五层或七层结构。',
+                    layer: 'root',
+                    category: '概念'
+                });
+                return;
+            }
+            // 对于层节点（五层名称），也直接展示描述
+            var layerInfo = {
+                '应用层':     { content: '应用层是 TCP/IP 模型的最高层，直接为用户的应用程序提供网络服务。主要协议包括 HTTP（Web 浏览）、DNS（域名解析）、FTP（文件传输）、SMTP（电子邮件）等。应用层的数据单元称为"报文"。', category: '层次结构' },
+                '传输层':     { content: '传输层负责端到端的数据传输，为上层应用提供可靠或不可靠的通信服务。TCP 提供面向连接的可靠传输（三次握手、流量控制），UDP 提供无连接的快速传输。传输层使用端口号标识不同的应用进程。', category: '层次结构' },
+                '网络层':     { content: '网络层负责将数据包从源主机路由到目的主机，跨越多个网络（互联网络）。核心协议是 IP（负责寻址和路由），辅助协议包括 ICMP（网络诊断）、ARP（地址解析）和各种路由协议（OSPF、BGP 等）。', category: '层次结构' },
+                '数据链路层': { content: '数据链路层在相邻节点之间的物理链路上提供可靠的数据传输。它将网络层的数据报封装成帧（Frame），通过 MAC 地址进行寻址。以太网是最常见的数据链路层技术，交换机是核心设备。', category: '层次结构' },
+                '物理层':     { content: '物理层是 TCP/IP 模型的最底层，负责在物理介质上传输原始的比特流（0 和 1）。定义了电气特性、机械特性、传输介质（双绞线、光纤）和信号编码方式。常见设备包括中继器和集线器。', category: '层次结构' }
+            };
+            if (layerInfo[nodeName]) {
+                var li = layerInfo[nodeName];
+                var layerMap = { '应用层':'application','传输层':'transport','网络层':'network','数据链路层':'datalink','物理层':'physical' };
+                showDetail({
+                    found: true,
+                    title: nodeName,
+                    content: li.content,
+                    layer: layerMap[nodeName] || '',
+                    category: li.category
+                });
+                return;
+            }
+            // 其他节点 → AJAX 查询后端
+            fetchDetail(nodeName);
+        }
+    });
+
+    // ==================== 窗口大小自适应 ====================
+    window.addEventListener('resize', function() {
+        chart.resize();
+    });
+
+    // ==================== AJAX 查询详情 ====================
+    function fetchDetail(keyword) {
+        // 显示加载状态
+        showDetail({ found: true, title: keyword, content: '查询中...', layer: '', category: '' });
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/knowledge/search?keyword=' + encodeURIComponent(keyword));
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                var data = JSON.parse(xhr.responseText);
+                showDetail(data);
+            }
+        };
+        xhr.onerror = function() {
+            showDetail({ found: false, title: keyword, message: '网络请求失败，请稍后重试。' });
+        };
+        xhr.send();
+    }
+
+    function showDetail(data) {
+        var placeholder = document.getElementById('detailPlaceholder');
+        var content     = document.getElementById('detailContent');
+        var titleEl     = document.getElementById('detailTitle');
+        var badgeEl     = document.getElementById('detailLayerBadge');
+        var catEl       = document.getElementById('detailCategory');
+        var textEl      = document.getElementById('detailText');
+
+        if (!data.found) {
+            // 未找到
+            placeholder.style.display = 'block';
+            content.style.display = 'none';
+            placeholder.innerHTML =
+                '<i class="fas fa-info-circle text-warning" style="font-size:2.5rem;"></i>' +
+                '<p class="mb-1 mt-2 fw-semibold">' + (data.title || '') + '</p>' +
+                '<p class="small">' + (data.message || '暂未收录该知识点的详细资料。') + '</p>';
+            return;
+        }
+
+        // 找到 → 展示详情
+        placeholder.style.display = 'none';
+        content.style.display = 'block';
+
+        titleEl.textContent = data.title;
+
+        // layer badge
+        var layerNames = {
+            'root': '根节点', 'application': '应用层', 'transport': '传输层',
+            'network': '网络层', 'datalink': '数据链路层', 'physical': '物理层'
+        };
+        var layerClassMap = {
+            'root': 'bg-secondary', 'application': 'layer-app', 'transport': 'layer-transport',
+            'network': 'layer-network', 'datalink': 'layer-datalink', 'physical': 'layer-physical'
+        };
+        badgeEl.textContent = layerNames[data.layer] || data.layer || '';
+        badgeEl.className = 'layer-badge ' + (layerClassMap[data.layer] || 'bg-secondary');
+
+        catEl.textContent = data.category || '';
+        catEl.style.display = data.category ? 'inline-block' : 'none';
+
+        textEl.textContent = data.content || '';
+    }
+})();
+</script>
+</body>
+</html>

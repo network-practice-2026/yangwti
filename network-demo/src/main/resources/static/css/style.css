@@ -1,0 +1,113 @@
+/* ============================================
+   计算机网络知识体系 - 全局样式
+   ============================================ */
+
+/* ---------- 基础设置 ---------- */
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    background-color: #f5f7fa;
+    color: #333;
+}
+
+/* ---------- 导航栏 ---------- */
+.navbar {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+}
+
+.navbar-brand {
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+}
+
+.navbar .nav-link {
+    font-size: 0.92rem;
+    padding: 0.5rem 0.85rem;
+    transition: color 0.2s ease, background-color 0.2s ease;
+    border-radius: 4px;
+}
+
+.navbar .nav-link:hover {
+    color: #fff !important;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.navbar .nav-link.active {
+    color: #fff !important;
+    background-color: rgba(255, 255, 255, 0.15);
+    font-weight: 600;
+}
+
+/* ---------- 主内容区 ---------- */
+.main-content {
+    flex: 1 0 auto;
+    padding-top: 80px;  /* 给固定导航栏留空间 */
+    padding-bottom: 3rem;
+}
+
+/* ---------- 功能卡片 ---------- */
+.feature-card {
+    border: none;
+    border-radius: 12px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    background-color: #fff;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+.feature-card .card-body {
+    padding: 2rem 1.5rem;
+}
+
+.feature-icon {
+    font-size: 2.8rem;
+    line-height: 1;
+}
+
+.feature-card .card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.feature-card .card-text {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+}
+
+/* ---------- 页脚 ---------- */
+.footer {
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+/* ---------- 全局链接 ---------- */
+a {
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* ---------- 通用工具类 ---------- */
+hr {
+    border-top: 2px solid #e0e0e0;
+    width: 60px;
+    margin-left: auto;
+    margin-right: auto;
+}

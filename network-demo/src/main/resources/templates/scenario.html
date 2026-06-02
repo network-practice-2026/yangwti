@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合网络场景模拟 - 计算机网络</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        /* ===== 场景页面专属样式 ===== */
+        :root {
+            --color-arp:   #f39c12;
+            --color-dns:   #8e44ad;
+            --color-tcp:   #3498db;
+            --color-http:  #27ae60;
+            --color-bc:    #e74c3c;
+            --color-uc:    #2980b9;
+            --color-link:  #bdc3c7;
+            --color-hl:    #3498db;
+        }
+
+        /* ── 拓扑容器 ── */
+        .topology-wrap {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.2rem 0.8rem 0.6rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+
+        /* ── 主行 + DNS行 ── */
+        .topo-grid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 750px;
+        }
+        .topo-main-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+        }
+        .topo-dns-area {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin-top: 0;
+            position: relative;
+            width: 100%;
+        }
+        .topo-dns-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* positioned below switch */
+        }
+
+        /* ── 设备卡片 ── */
+        .dev-card {
+            width: 110px;
+            background: #fff;
+            border: 3px solid #dee2e6;
+            border-radius: 10px;
+            text-align: center;
+            padding: 0.75rem 0.4rem 0.5rem;
+            transition: all 0.35s;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+        .dev-card .dev-icon { font-size: 2rem; margin-bottom: 0.15rem; transition: color 0.35s; }
+        .dev-card .dev-name { font-weight: 700; font-size: 0.85rem; color: #2c3e50; }
+        .dev-card .dev-sub  { font-size: 0.65rem; color: #95a5a6; margin-top: 0.1rem; line-height: 1.3; }
+
+        .dev-h1      { border-color:#3498db; } .dev-h1 .dev-icon      { color:#3498db; }
+        .dev-switch  { border-color:#7f8c8d; } .dev-switch .dev-icon  { color:#7f8c8d; }
+        .dev-dns     { border-color:#e67e22; } .dev-dns .dev-icon     { color:#e67e22; }
+        .dev-router  { border-color:#8e44ad; } .dev-router .dev-icon  { color:#8e44ad; }
+        .dev-inet    { border-color:#16a085; } .dev-inet .dev-icon    { color:#16a085; }
+        .dev-web     { border-color:#2ecc71; } .dev-web .dev-icon     { color:#2ecc71; }
+
+        .dev-card.highlight-node {
+            border-color: #e67e22 !important;
+            box-shadow: 0 0 20px rgba(230,126,34,0.45);
+            transform: scale(1.06);
+            z-index: 3;
+        }
+        .dev-card.highlight-endpoint {
+            border-color: #27ae60 !important;
+            box-shadow: 0 0 18px rgba(39,174,96,0.5);
+        }
+
+        /* ── 链路 ── */
+        .link-h {
+            width: 55px;
+            height: 5px;
+            background: #dee2e6;
+            border-radius: 3px;
+            flex-shrink: 0;
+            transition: background 0.4s, box-shadow 0.4s;
+            position: relative;
+        }
+        .link-v {
+            width: 5px;
+            height: 40px;
+            background: #dee2e6;
+            border-radius: 3px;
+            transition: background 0.4s, box-shadow 0.4s;
+            margin: 0 auto;
+        }
+        .link-h.highlight, .link-v.highlight {
+            background: #3498db !important;
+            box-shadow: 0 0 14px rgba(52,152,219,0.6);
+        }
+        .link-h.broadcast-highlight, .link-v.broadcast-highlight {
+            background: #e74c3c !important;
+            box-shadow: 0 0 16px rgba(231,76,60,0.55);
+        }
+
+        /* 数据包点 */
+        .pkt-dot {
+            position: absolute;
+            width: 12px; height: 12px;
+            background: #e74c3c;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            top: -4px; left: 0;
+            opacity: 0;
+            transition: left 0.6s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.15s;
+            z-index: 5;
+            box-shadow: 0 0 8px rgba(231,76,60,0.6);
+        }
+        .pkt-dot.fly { opacity: 1; left: calc(100% - 12px); }
+
+        /* ── 控制面板 ── */
+        .ctrl-panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.2rem 1.3rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .step-progress {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .step-name-display {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #2c3e50;
+            padding: 0.6rem 0.8rem;
+            background: #f0f4f8;
+            border-radius: 8px;
+            border-left: 4px solid var(--color-hl);
+            min-height: 2.6rem;
+        }
+        .field-table { font-size: 0.78rem; }
+        .field-table th { width: 85px; color: #7f8c8d; background: #f8f9fa; vertical-align: middle; }
+        .field-table td { font-family: 'Courier New', monospace; vertical-align: middle; }
+        .badge-protocol { font-size: 0.72rem; font-weight: 700; padding: 0.2em 0.55em; }
+        .badge-arp  { background:#fdebd0; color:#b8730b; }
+        .badge-dns  { background:#e8daef; color:#6c3483; }
+        .badge-tcp  { background:#d4e6f1; color:#1a5276; }
+        .badge-http { background:#d5f5e3; color:#145a32; }
+
+        .mini-table { font-size: 0.75rem; margin-bottom: 0; }
+        .mini-table th { background: #f8f9fa; font-size: 0.72rem; text-align: center; }
+        .mini-table td { text-align: center; font-family: 'Courier New', monospace; }
+
+        .conclusion-box {
+            background: #d4edda;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            font-weight: 600;
+            color: #155724;
+            animation: glowGreen 1.5s ease infinite alternate;
+        }
+        @keyframes glowGreen {
+            from { box-shadow: 0 0 5px rgba(39,174,96,0.3); }
+            to   { box-shadow: 0 0 18px rgba(39,174,96,0.7); }
+        }
+
+        @media (max-width: 991px) {
+            .dev-card { width: 90px; }
+            .dev-card .dev-icon { font-size: 1.5rem; }
+            .link-h { width: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🖧 计算机网络</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarNav" aria-controls="navbarNav"
+                aria-expanded="false" aria-label="切换导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/tcp">TCP三次握手与四次挥手</a></li>
+                <li class="nav-item"><a class="nav-link" href="/route">路由转发</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/scenario">综合网络场景模拟</a></li>
+                <li class="nav-item"><a class="nav-link" href="/knowledge">五层模型知识库</a></li>
+                <li class="nav-item"><a class="nav-link" href="/graph">知识图谱</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ========== 主内容区 ========== -->
+<main class="container main-content">
+    <div class="row g-4">
+
+        <!-- ===== 左侧：拓扑图 ===== -->
+        <div class="col-lg-7">
+            <div class="topology-wrap">
+                <h6 class="text-center text-muted mb-2 text-uppercase small fw-bold">
+                    <i class="fas fa-project-diagram me-1"></i> H1 访问 www.abc.com — 网络拓扑
+                </h6>
+                <div class="topo-grid">
+
+                    <!-- 主行：H1 — Switch — Router — Internet — Web -->
+                    <div class="topo-main-row">
+
+                        <!-- H1 -->
+                        <div class="dev-card dev-h1" id="node-H1">
+                            <div class="dev-icon"><i class="fas fa-desktop"></i></div>
+                            <div class="dev-name">H1</div>
+                            <div class="dev-sub">192.168.1.10</div>
+                        </div>
+
+                        <!-- 链路 H1↔S -->
+                        <div class="link-h" id="link-H1-S"><div class="pkt-dot" id="pkt-H1-S"></div></div>
+
+                        <!-- Switch S -->
+                        <div class="dev-card dev-switch" id="node-Switch">
+                            <div class="dev-icon"><i class="fas fa-code-branch"></i></div>
+                            <div class="dev-name">交换机 S</div>
+                            <div class="dev-sub">交换表初始为空</div>
+                        </div>
+
+                        <!-- 链路 S↔R -->
+                        <div class="link-h" id="link-S-R"><div class="pkt-dot" id="pkt-S-R"></div></div>
+
+                        <!-- Router R -->
+                        <div class="dev-card dev-router" id="node-Router">
+                            <div class="dev-icon"><i class="fas fa-network-wired"></i></div>
+                            <div class="dev-name">路由器 R</div>
+                            <div class="dev-sub">192.168.1.1 (LAN)</div>
+                        </div>
+
+                        <!-- 链路 R↔Internet -->
+                        <div class="link-h" id="link-R-Internet"><div class="pkt-dot" id="pkt-R-Internet"></div></div>
+
+                        <!-- Internet Cloud -->
+                        <div class="dev-card dev-inet" id="node-Internet">
+                            <div class="dev-icon"><i class="fas fa-cloud"></i></div>
+                            <div class="dev-name">Internet</div>
+                            <div class="dev-sub">☁️ 互联网</div>
+                        </div>
+
+                        <!-- 链路 Internet↔Web -->
+                        <div class="link-h" id="link-Internet-Web"><div class="pkt-dot" id="pkt-Internet-Web"></div></div>
+
+                        <!-- Web Server -->
+                        <div class="dev-card dev-web" id="node-Web">
+                            <div class="dev-icon"><i class="fas fa-globe"></i></div>
+                            <div class="dev-name">Web 服务器</div>
+                            <div class="dev-sub">www.abc.com<br>1.2.3.4</div>
+                        </div>
+                    </div>
+
+                    <!-- DNS 下沉区域：在 Switch 正下方 -->
+                    <div class="topo-dns-area mt-1" style="padding-left:185px;">
+                        <div class="topo-dns-col">
+                            <div class="link-v" id="link-DNS-S"><div class="pkt-dot" id="pkt-DNS-S" style="top:auto;bottom:0;left:-4px;transition:bottom 0.6s cubic-bezier(0.25,0.46,0.45,0.94),opacity 0.15s;"></div></div>
+                            <div class="dev-card dev-dns" id="node-DNS">
+                                <div class="dev-icon"><i class="fas fa-database"></i></div>
+                                <div class="dev-name">DNS 服务器</div>
+                                <div class="dev-sub">192.168.1.53</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <!-- 图例 -->
+            <div class="d-flex flex-wrap justify-content-center gap-3 mt-2 small text-muted">
+                <span><span style="color:#f39c12;">●</span> ARP</span>
+                <span><span style="color:#8e44ad;">●</span> DNS</span>
+                <span><span style="color:#3498db;">●</span> TCP</span>
+                <span><span style="color:#27ae60;">●</span> HTTP</span>
+                <span>|</span>
+                <span><span class="link-h d-inline-block align-middle" style="width:16px;height:4px;background:#e74c3c;border-radius:2px;"></span> 广播</span>
+                <span><span class="link-h d-inline-block align-middle" style="width:16px;height:4px;background:#3498db;border-radius:2px;"></span> 单播</span>
+            </div>
+        </div>
+
+        <!-- ===== 右侧：控制面板 ===== -->
+        <div class="col-lg-5">
+            <div class="ctrl-panel">
+
+                <!-- 进度 & 导航 -->
+                <div class="step-progress text-center">
+                    步骤 <span id="curStepNum">0</span> / 18
+                </div>
+                <div class="d-flex gap-2 mb-2">
+                    <button id="prevBtn" class="btn btn-outline-secondary btn-sm flex-grow-1"
+                            onclick="prevStep()" disabled>
+                        <i class="fas fa-backward me-1"></i> 上一步
+                    </button>
+                    <button id="nextBtn" class="btn btn-primary btn-sm flex-grow-1"
+                            onclick="nextStep()">
+                        <i class="fas fa-forward me-1"></i> 下一步
+                    </button>
+                    <button id="resetBtn" class="btn btn-outline-danger btn-sm"
+                            onclick="resetAll()">
+                        <i class="fas fa-undo me-1"></i> 重置
+                    </button>
+                </div>
+
+                <!-- 步骤名称 -->
+                <div class="step-name-display mb-3" id="stepNameDisplay">
+                    点击「下一步」开始演示 H1 访问 www.abc.com 的完整通信过程。
+                </div>
+
+                <!-- 步骤详情表 -->
+                <div class="mb-3" id="detailPanel" style="display:none;">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-list me-1"></i> 步骤详情
+                    </label>
+                    <table class="table table-bordered table-sm field-table mb-0">
+                        <tbody id="detailBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- 交换机 S 交换表 -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-server me-1"></i> 交换机 S 交换表
+                    </label>
+                    <table class="table table-bordered table-sm mini-table mb-0">
+                        <thead><tr><th>MAC 地址</th><th>端口</th></tr></thead>
+                        <tbody id="switchTableBody">
+                            <tr><td colspan="2" class="text-muted">（空）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- H1 ARP 表 -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-address-book me-1"></i> H1 ARP 表
+                    </label>
+                    <table class="table table-bordered table-sm mini-table mb-0">
+                        <thead><tr><th>IP 地址</th><th>MAC 地址</th></tr></thead>
+                        <tbody id="arpTableBody">
+                            <tr><td colspan="2" class="text-muted">（空）</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 结论区（第18步显示） -->
+                <div id="conclusionArea" style="display:none;"></div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer mt-auto py-3 bg-dark text-white text-center">
+    <div class="container"><small>计算机网络知识体系交互式展示系统 &copy; 2026</small></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ================================================================ -->
+<!--  内嵌 JSON 数据 + 场景控制逻辑                                     -->
+<!-- ================================================================ -->
+<script>
+// ==================== 内嵌 18 步 JSON 数据 ====================
+var scenarioData = {
+  "scenario": "H1访问www.abc.com (t0→t1)",
+  "steps": [
+    {
+      "stepId": 1,
+      "name": "H1 发送 ARP 请求（询问 DNS 服务器的 MAC）",
+      "start": "H1", "end": "广播（所有设备）",
+      "protocol": "ARP", "broadcast": true,
+      "srcMac": "MAC-H1", "dstMac": "FF:FF:FF:FF:FF:FF",
+      "srcIp": "192.168.1.10", "dstIp": "192.168.1.53 (DNS)",
+      "switchBehavior": "泛洪（向除接收端口外的所有端口转发）",
+      "switchTable": { "entries": [] },
+      "arpTableH1": { "entries": [] },
+      "path": ["H1", "Switch"]
+    },
+    {
+      "stepId": 2,
+      "name": "DNS 服务器回复 ARP 应答",
+      "start": "DNS服务器", "end": "H1",
+      "protocol": "ARP", "broadcast": false,
+      "srcMac": "MAC-DNS", "dstMac": "MAC-H1",
+      "srcIp": "192.168.1.53", "dstIp": "192.168.1.10",
+      "switchBehavior": "根据MAC表精确转发（已学习到MAC-H1对应端口）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch", "H1"]
+    },
+    {
+      "stepId": 3,
+      "name": "H1 发送 DNS 查询（www.abc.com）",
+      "start": "H1", "end": "DNS服务器",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-H1", "dstMac": "MAC-DNS",
+      "srcIp": "192.168.1.10", "dstIp": "192.168.1.53",
+      "switchBehavior": "精确转发（已知目的MAC-DNS对应端口）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["H1", "Switch", "DNS"]
+    },
+    {
+      "stepId": 4,
+      "name": "DNS 服务器发送 ARP 请求（询问路由器 R 的 MAC）",
+      "start": "DNS服务器", "end": "广播",
+      "protocol": "ARP", "broadcast": true,
+      "srcMac": "MAC-DNS", "dstMac": "FF:FF:FF:FF:FF:FF",
+      "srcIp": "192.168.1.53", "dstIp": "192.168.1.1 (路由器R网关)",
+      "switchBehavior": "泛洪（向除接收端口外所有端口转发）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch"]
+    },
+    {
+      "stepId": 5,
+      "name": "路由器 R 回复 ARP 应答",
+      "start": "路由器R", "end": "DNS服务器",
+      "protocol": "ARP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-DNS",
+      "srcIp": "192.168.1.1", "dstIp": "192.168.1.53",
+      "switchBehavior": "精确转发（已学习到MAC-DNS对应端口）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["Router", "Switch", "DNS"]
+    },
+    {
+      "stepId": 6,
+      "name": "DNS 服务器向 Internet 发送递归查询（请求1）",
+      "start": "DNS服务器", "end": "路由器R",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-DNS", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.53", "dstIp": "8.8.8.8 (外部DNS)",
+      "switchBehavior": "精确转发（已知MAC-R对应端口）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch", "Router"]
+    },
+    {
+      "stepId": 7,
+      "name": "Internet DNS 服务器响应（第一次响应）",
+      "start": "路由器R", "end": "DNS服务器",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-DNS",
+      "srcIp": "8.8.8.8", "dstIp": "192.168.1.53",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["Router", "Switch", "DNS"]
+    },
+    {
+      "stepId": 8,
+      "name": "DNS 服务器向 Internet 发送递归查询（请求2）",
+      "start": "DNS服务器", "end": "路由器R",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-DNS", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.53", "dstIp": "8.8.8.8",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch", "Router"]
+    },
+    {
+      "stepId": 9,
+      "name": "Internet DNS 服务器响应（第二次响应）",
+      "start": "路由器R", "end": "DNS服务器",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-DNS",
+      "srcIp": "8.8.8.8", "dstIp": "192.168.1.53",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["Router", "Switch", "DNS"]
+    },
+    {
+      "stepId": 10,
+      "name": "DNS 服务器向 Internet 发送递归查询（请求3）",
+      "start": "DNS服务器", "end": "路由器R",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-DNS", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.53", "dstIp": "8.8.8.8",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch", "Router"]
+    },
+    {
+      "stepId": 11,
+      "name": "Internet DNS 服务器响应（第三次响应，返回 www.abc.com IP=1.2.3.4）",
+      "start": "路由器R", "end": "DNS服务器",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-DNS",
+      "srcIp": "8.8.8.8", "dstIp": "192.168.1.53",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["Router", "Switch", "DNS"]
+    },
+    {
+      "stepId": 12,
+      "name": "DNS 服务器将解析结果（1.2.3.4）返回给 H1",
+      "start": "DNS服务器", "end": "H1",
+      "protocol": "DNS/UDP", "broadcast": false,
+      "srcMac": "MAC-DNS", "dstMac": "MAC-H1",
+      "srcIp": "192.168.1.53", "dstIp": "192.168.1.10",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["DNS", "Switch", "H1"]
+    },
+    {
+      "stepId": 13,
+      "name": "H1 发送 ARP 请求（询问网关路由器 R 的 MAC）",
+      "start": "H1", "end": "广播",
+      "protocol": "ARP", "broadcast": true,
+      "srcMac": "MAC-H1", "dstMac": "FF:FF:FF:FF:FF:FF",
+      "srcIp": "192.168.1.10", "dstIp": "192.168.1.1",
+      "switchBehavior": "泛洪",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
+      "path": ["H1", "Switch"]
+    },
+    {
+      "stepId": 14,
+      "name": "路由器 R 回复 ARP 应答（告知其 MAC）",
+      "start": "路由器R", "end": "H1",
+      "protocol": "ARP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-H1",
+      "srcIp": "192.168.1.1", "dstIp": "192.168.1.10",
+      "switchBehavior": "精确转发（交换机已学习到MAC-H1对应端口）",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
+      "path": ["Router", "Switch", "H1"]
+    },
+    {
+      "stepId": 15,
+      "name": "H1 与 Web 服务器建立 TCP 连接（发送 SYN）",
+      "start": "H1", "end": "Web服务器",
+      "protocol": "TCP", "broadcast": false,
+      "srcMac": "MAC-H1", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.10", "dstIp": "1.2.3.4",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
+      "path": ["H1", "Switch", "Router"]
+    },
+    {
+      "stepId": 16,
+      "name": "Web 服务器回复 SYN+ACK",
+      "start": "Web服务器", "end": "H1",
+      "protocol": "TCP", "broadcast": false,
+      "srcMac": "MAC-R", "dstMac": "MAC-H1",
+      "srcIp": "1.2.3.4", "dstIp": "192.168.1.10",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
+      "path": ["Router", "Switch", "H1"]
+    },
+    {
+      "stepId": 17,
+      "name": "H1 发送 ACK（TCP 连接建立完成）",
+      "start": "H1", "end": "Web服务器",
+      "protocol": "TCP", "broadcast": false,
+      "srcMac": "MAC-H1", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.10", "dstIp": "1.2.3.4",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
+      "path": ["H1", "Switch", "Router"]
+    },
+    {
+      "stepId": 18,
+      "name": "H1 发送 HTTP GET 请求（t1 时刻）",
+      "start": "H1", "end": "Web服务器",
+      "protocol": "HTTP", "broadcast": false,
+      "srcMac": "MAC-H1", "dstMac": "MAC-R",
+      "srcIp": "192.168.1.10", "dstIp": "1.2.3.4",
+      "switchBehavior": "精确转发",
+      "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
+      "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
+      "path": ["H1", "Switch", "Router"],
+      "final": true,
+      "conclusion": "HTTP 请求帧已到达交换机 S，通信过程结束"
+    }
+  ]
+};
+
+var steps = scenarioData.steps;
+
+// ==================== DOM 引用 ====================
+var curStepNum    = document.getElementById('curStepNum');
+var stepNameDisp  = document.getElementById('stepNameDisplay');
+var nextBtn       = document.getElementById('nextBtn');
+var prevBtn       = document.getElementById('prevBtn');
+var resetBtn      = document.getElementById('resetBtn');
+var detailPanel   = document.getElementById('detailPanel');
+var detailBody    = document.getElementById('detailBody');
+var switchTbody   = document.getElementById('switchTableBody');
+var arpTbody      = document.getElementById('arpTableBody');
+var conclusionArea= document.getElementById('conclusionArea');
+
+// 所有链路元素（ID → DOM）
+var linkElements = {};
+['link-H1-S','link-DNS-S','link-S-R','link-R-Internet','link-Internet-Web'].forEach(function(id) {
+    linkElements[id] = document.getElementById(id);
+});
+// 所有节点元素
+var nodeElements = {};
+['H1','Switch','DNS','Router','Internet','Web'].forEach(function(id) {
+    nodeElements[id] = document.getElementById('node-' + id);
+});
+// 所有数据包点
+var pktElements = {};
+['pkt-H1-S','pkt-DNS-S','pkt-S-R','pkt-R-Internet','pkt-Internet-Web'].forEach(function(id) {
+    pktElements[id] = document.getElementById(id);
+});
+
+// ==================== 链路名称映射 ====================
+// 将两个节点名映射到链路 ID（双向均支持）
+var linkMap = {
+    'H1-Switch':    'link-H1-S',
+    'Switch-H1':    'link-H1-S',
+    'DNS-Switch':   'link-DNS-S',
+    'Switch-DNS':   'link-DNS-S',
+    'Switch-Router': 'link-S-R',
+    'Router-Switch': 'link-S-R',
+    'Router-Internet': 'link-R-Internet',
+    'Internet-Router': 'link-R-Internet',
+    'Internet-Web': 'link-Internet-Web',
+    'Web-Internet': 'link-Internet-Web'
+};
+
+var pktMap = {
+    'H1-Switch':    'pkt-H1-S',
+    'Switch-H1':    'pkt-H1-S',
+    'DNS-Switch':   'pkt-DNS-S',
+    'Switch-DNS':   'pkt-DNS-S',
+    'Switch-Router': 'pkt-S-R',
+    'Router-Switch': 'pkt-S-R',
+    'Router-Internet': 'pkt-R-Internet',
+    'Internet-Router': 'pkt-R-Internet',
+    'Internet-Web': 'pkt-Internet-Web',
+    'Web-Internet': 'pkt-Internet-Web'
+};
+
+// ==================== 运行时状态 ====================
+var currentIdx = 0;   // 0=未开始, 1~18=步骤编号
+// ==================== 工具函数 ====================
+
+function protoBadge(p) {
+    var cls = '';
+    if (p === 'ARP') cls = 'badge-arp';
+    else if (p.indexOf('DNS') !== -1) cls = 'badge-dns';
+    else if (p === 'TCP') cls = 'badge-tcp';
+    else if (p === 'HTTP') cls = 'badge-http';
+    return '<span class="badge badge-protocol ' + cls + '">' + p + '</span>';
+}
+
+function boolIcon(v) {
+    return v
+        ? '<span style="color:#e74c3c;">📢 广播</span>'
+        : '<span style="color:#2980b9;">📨 单播</span>';
+}
+
+/** 根据 path 数组获取链路 ID 列表 */
+function getLinkIds(pathArr) {
+    var ids = [];
+    for (var i = 0; i < pathArr.length - 1; i++) {
+        var key = pathArr[i] + '-' + pathArr[i+1];
+        if (linkMap[key]) ids.push(linkMap[key]);
+    }
+    return ids;
+}
+
+function getPktIds(pathArr) {
+    var ids = [];
+    for (var i = 0; i < pathArr.length - 1; i++) {
+        var key = pathArr[i] + '-' + pathArr[i+1];
+        if (pktMap[key]) ids.push(pktMap[key]);
+    }
+    return ids;
+}
+
+/** 清除所有拓扑高亮 */
+function clearTopoHighlights() {
+    // 链路
+    Object.keys(linkElements).forEach(function(k) {
+        linkElements[k].classList.remove('highlight', 'broadcast-highlight');
+    });
+    // 节点
+    Object.keys(nodeElements).forEach(function(k) {
+        nodeElements[k].classList.remove('highlight-node', 'highlight-endpoint');
+    });
+    // 数据包点复位
+    Object.keys(pktElements).forEach(function(k) {
+        pktElements[k].classList.remove('fly');
+    });
+}
+
+/** 高亮拓扑路径 */
+function highlightPath(pathArr, isBroadcast) {
+    clearTopoHighlights();
+    var linkIds = getLinkIds(pathArr);
+    var pktIds  = getPktIds(pathArr);
+    var cls = isBroadcast ? 'broadcast-highlight' : 'highlight';
+
+    // 高亮链路
+    linkIds.forEach(function(id) {
+        if (linkElements[id]) linkElements[id].classList.add(cls);
+    });
+
+    // 高亮起点和终点节点
+    var startNode = pathArr[0];
+    var endNode   = pathArr[pathArr.length - 1];
+    if (nodeElements[startNode]) nodeElements[startNode].classList.add('highlight-node');
+    if (nodeElements[endNode])   nodeElements[endNode].classList.add('highlight-endpoint');
+
+    // 数据包飞行（逐个链路延迟）
+    pktIds.forEach(function(id, i) {
+        var el = pktElements[id];
+        if (!el) return;
+        // 先复位
+        el.classList.remove('fly');
+        setTimeout(function() {
+            el.classList.add('fly');
+        }, i * 300);
+    });
+}
+
+/** 渲染交换机表 */
+function renderSwitchTable(entries) {
+    if (!entries || entries.length === 0) {
+        switchTbody.innerHTML = '<tr><td colspan="2" class="text-muted">（空）</td></tr>';
+        return;
+    }
+    var html = '';
+    entries.forEach(function(e) {
+        html += '<tr><td>' + e.mac + '</td><td>' + e.port + '</td></tr>';
+    });
+    switchTbody.innerHTML = html;
+}
+
+/** 渲染 H1 ARP 表 */
+function renderArpTable(entries) {
+    if (!entries || entries.length === 0) {
+        arpTbody.innerHTML = '<tr><td colspan="2" class="text-muted">（空）</td></tr>';
+        return;
+    }
+    var html = '';
+    entries.forEach(function(e) {
+        html += '<tr><td>' + e.ip + '</td><td>' + e.mac + '</td></tr>';
+    });
+    arpTbody.innerHTML = html;
+}
+
+/** 渲染步骤详情 */
+function renderDetail(step) {
+    var rows = [
+        ['起点', step.start],
+        ['终点', step.end],
+        ['协议', protoBadge(step.protocol)],
+        ['类型', boolIcon(step.broadcast)],
+        ['源 MAC', '<code>' + step.srcMac + '</code>'],
+        ['目的 MAC', '<code>' + step.dstMac + '</code>'],
+        ['源 IP', '<code>' + step.srcIp + '</code>'],
+        ['目的 IP', '<code>' + step.dstIp + '</code>'],
+        ['交换机行为', step.switchBehavior]
+    ];
+    var html = '';
+    rows.forEach(function(r) {
+        html += '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>';
+    });
+    detailBody.innerHTML = html;
+}
+
+/** 渲染结论 */
+function renderConclusion(step) {
+    if (step.final && step.conclusion) {
+        conclusionArea.style.display = 'block';
+        conclusionArea.innerHTML = '<div class="conclusion-box text-center">' +
+            '<i class="fas fa-flag-checkered me-2"></i><strong>' + step.conclusion + '</strong></div>';
+    } else {
+        conclusionArea.style.display = 'none';
+    }
+}
+
+// ==================== 步骤导航 ====================
+
+function goToStep(n) {
+    if (n < 0 || n > 18) return;
+    currentIdx = n;
+
+    if (n === 0) {
+        // 初始状态
+        curStepNum.textContent = '0';
+        stepNameDisp.innerHTML = '点击「下一步」开始演示 H1 访问 www.abc.com 的完整通信过程。';
+        detailPanel.style.display = 'none';
+        conclusionArea.style.display = 'none';
+        clearTopoHighlights();
+        renderSwitchTable([]);
+        renderArpTable([]);
+    } else {
+        var step = steps[n - 1];
+        curStepNum.textContent = n;
+        stepNameDisp.innerHTML = '<strong>步骤 ' + step.stepId + '</strong>：' + step.name;
+        detailPanel.style.display = 'block';
+        renderDetail(step);
+        renderSwitchTable(step.switchTable.entries);
+        renderArpTable(step.arpTableH1.entries);
+        renderConclusion(step);
+        highlightPath(step.path, step.broadcast);
+    }
+
+    updateButtons();
+}
+
+function nextStep() {
+    if (currentIdx >= 18) return;
+    goToStep(currentIdx + 1);
+}
+
+function prevStep() {
+    if (currentIdx <= 0) return;
+    goToStep(currentIdx - 1);
+}
+
+function resetAll() {
+    goToStep(0);
+}
+
+function updateButtons() {
+    prevBtn.disabled = (currentIdx <= 0);
+    nextBtn.disabled = (currentIdx >= 18);
+    resetBtn.disabled = (currentIdx === 0);
+}
+
+// ==================== 初始化 ====================
+goToStep(0);
+</script>
+</body>
+</html>

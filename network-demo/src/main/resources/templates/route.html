@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>路由转发 - 计算机网络</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        /* ===== 路由页面专属样式 ===== */
+
+        /* ── 拓扑图容器 ── */
+        .topology-wrap {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem 1rem 2rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        /* ── 设备卡片行 ── */
+        .topo-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+        }
+
+        /* ── 设备卡片 ── */
+        .dev-card {
+            width: 150px;
+            background: #fff;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            text-align: center;
+            padding: 1rem 0.5rem;
+            transition: border-color 0.35s, box-shadow 0.35s, transform 0.25s;
+            position: relative;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+        .dev-card .dev-icon {
+            font-size: 2.8rem;
+            margin-bottom: 0.3rem;
+            transition: color 0.35s;
+        }
+        .dev-card .dev-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.15rem;
+            color: #2c3e50;
+        }
+        .dev-card .dev-ip {
+            font-family: 'Courier New', monospace;
+            font-size: 0.78rem;
+            color: #7f8c8d;
+            line-height: 1.4;
+        }
+        .dev-card .dev-sub {
+            font-size: 0.7rem;
+            color: #95a5a6;
+            margin-top: 0.15rem;
+        }
+
+        /* 设备特定颜色 */
+        .dev-h1              { border-color: #3498db; }
+        .dev-h1 .dev-icon    { color: #3498db; }
+        .dev-router          { border-color: #8e44ad; }
+        .dev-router .dev-icon{ color: #8e44ad; }
+        .dev-h2              { border-color: #2ecc71; }
+        .dev-h2 .dev-icon    { color: #2ecc71; }
+
+        /* 高亮状态 */
+        .dev-card.highlight-source {
+            border-color: #e67e22 !important;
+            box-shadow: 0 0 18px rgba(230,126,34,0.4);
+            transform: scale(1.04);
+        }
+        .dev-card.highlight-dest {
+            border-color: #27ae60 !important;
+            box-shadow: 0 0 20px rgba(39,174,96,0.5);
+            animation: arrivePulse 0.6s ease 2;
+        }
+        @keyframes arrivePulse {
+            0%,100% { box-shadow: 0 0 8px rgba(39,174,96,0.3); }
+            50%     { box-shadow: 0 0 28px rgba(39,174,96,0.8); }
+        }
+
+        /* ── 连接线（链路） ── */
+        .link-segment {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 110px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+        .link-cable {
+            width: 100%;
+            height: 5px;
+            background: #dee2e6;
+            border-radius: 3px;
+            position: relative;
+            transition: background 0.4s, box-shadow 0.4s;
+        }
+        /* 高亮：蓝色发光 */
+        .link-cable.highlight {
+            background: #3498db !important;
+            box-shadow: 0 0 14px rgba(52,152,219,0.6);
+        }
+        /* 已完成：深蓝色 */
+        .link-cable.done {
+            background: #2980b9 !important;
+        }
+
+        /* 数据包圆点 */
+        .packet-dot {
+            position: absolute;
+            top: -5px;
+            width: 14px; height: 14px;
+            background: #e74c3c;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            left: 0;
+            opacity: 0;
+            transition: left 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.2s;
+            z-index: 5;
+            box-shadow: 0 0 8px rgba(231,76,60,0.6);
+        }
+        .packet-dot.flying {
+            opacity: 1;
+        }
+        .packet-dot.flying.to-right {
+            left: calc(100% - 14px);
+        }
+
+        .link-label {
+            font-size: 0.65rem;
+            color: #95a5a6;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+
+        /* ── 控制面板 ── */
+        .control-panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .step-desc-area {
+            font-size: 0.93rem;
+            font-weight: 500;
+            color: #2c3e50;
+            padding: 0.75rem 0.9rem;
+            background: #f0f4f8;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+            min-height: 3rem;
+            line-height: 1.55;
+        }
+        .route-table th {
+            font-size: 0.78rem;
+            background: #f8f9fa;
+            text-align: center;
+        }
+        .route-table td {
+            font-size: 0.78rem;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            padding: 0.45rem 0.3rem;
+            transition: background 0.35s;
+        }
+        .route-table tr.matched td {
+            background: #d4edda !important;
+            font-weight: 700;
+        }
+
+        .btn-group-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.35rem;
+        }
+
+        .log-box {
+            max-height: 140px;
+            overflow-y: auto;
+            font-size: 0.82rem;
+        }
+        .log-box .log-item {
+            padding: 0.35rem 0.5rem;
+            border-bottom: 1px solid #f0f0f0;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        .log-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        /* 响应式：小屏纵向堆叠 */
+        @media (max-width: 991px) {
+            .topo-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+            .link-segment {
+                width: 5px;
+                height: 60px;
+                flex-direction: row;
+            }
+            .link-cable {
+                width: 5px;
+                height: 100%;
+            }
+            .packet-dot {
+                top: 0; left: -5px;
+                transition: top 0.65s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.2s;
+            }
+            .packet-dot.flying.to-right {
+                top: calc(100% - 14px);
+                left: -5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== 导航栏 ========== -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🖧 计算机网络</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarNav" aria-controls="navbarNav"
+                aria-expanded="false" aria-label="切换导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/tcp">TCP三次握手与四次挥手</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/route">路由转发</a></li>
+                <li class="nav-item"><a class="nav-link" href="/scenario">综合网络场景模拟</a></li>
+                <li class="nav-item"><a class="nav-link" href="/knowledge">五层模型知识库</a></li>
+                <li class="nav-item"><a class="nav-link" href="/graph">知识图谱</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ========== 主内容区 ========== -->
+<main class="container main-content">
+    <div class="row g-4">
+
+        <!-- ===== 左侧：拓扑图 ===== -->
+        <div class="col-lg-7">
+            <div class="topology-wrap">
+                <h6 class="text-center text-muted mb-3 text-uppercase small fw-bold">
+                    <i class="fas fa-project-diagram me-1"></i> 网络拓扑
+                </h6>
+
+                <div class="topo-row">
+
+                    <!-- H1 -->
+                    <div class="dev-card dev-h1" id="cardH1">
+                        <div class="dev-icon"><i class="fas fa-desktop"></i></div>
+                        <div class="dev-name">H1</div>
+                        <div class="dev-ip">192.168.1.10</div>
+                        <div class="dev-sub">/24 &nbsp; GW: .1.1</div>
+                    </div>
+
+                    <!-- 链路 1：H1 → Router（pathH1R 用于高亮） -->
+                    <div class="link-segment">
+                        <div class="link-cable" id="pathH1R">
+                            <div class="packet-dot" id="packet1"></div>
+                        </div>
+                        <div class="link-label">192.168.1.0/24</div>
+                    </div>
+
+                    <!-- Router R -->
+                    <div class="dev-card dev-router" id="cardRouter">
+                        <div class="dev-icon"><i class="fas fa-network-wired"></i></div>
+                        <div class="dev-name">Router R</div>
+                        <div class="dev-ip">
+                            eth0: 192.168.1.1<br>
+                            eth1: 192.168.2.1
+                        </div>
+                        <div class="dev-sub">静态路由</div>
+                    </div>
+
+                    <!-- 链路 2：Router → H2（pathRH2 用于高亮） -->
+                    <div class="link-segment">
+                        <div class="link-cable" id="pathRH2">
+                            <div class="packet-dot" id="packet2"></div>
+                        </div>
+                        <div class="link-label">192.168.2.0/24</div>
+                    </div>
+
+                    <!-- H2 -->
+                    <div class="dev-card dev-h2" id="cardH2">
+                        <div class="dev-icon"><i class="fas fa-laptop"></i></div>
+                        <div class="dev-name">H2</div>
+                        <div class="dev-ip">192.168.2.10</div>
+                        <div class="dev-sub">/24 &nbsp; GW: .2.1</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 右侧：控制面板 ===== -->
+        <div class="col-lg-5">
+            <div class="control-panel">
+
+                <!-- 目标 IP -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-bullseye me-1"></i> 目标 IP 地址
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="fas fa-globe"></i></span>
+                        <input type="text" class="form-control" id="targetIp"
+                               value="192.168.2.10" placeholder="例如 192.168.2.10">
+                    </div>
+                </div>
+
+                <!-- 步骤导航按钮 -->
+                <div class="d-flex gap-2 mb-3">
+                    <button id="nextBtn" class="btn btn-primary btn-sm flex-grow-1"
+                            onclick="nextStep()">
+                        <i class="fas fa-forward me-1"></i> 下一步
+                    </button>
+                    <button id="resetBtn" class="btn btn-outline-secondary btn-sm"
+                            onclick="resetAll()">
+                        <i class="fas fa-undo me-1"></i> 重置
+                    </button>
+                </div>
+
+                <!-- 当前步骤说明 -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-info-circle me-1"></i> 当前步骤
+                    </label>
+                    <div class="step-desc-area" id="stepDesc">
+                        等待开始 — 点击「下一步」演示路由转发过程。
+                    </div>
+                </div>
+
+                <!-- 路由表 -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-table me-1"></i> Router R 静态路由表
+                    </label>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm route-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>目标网络</th>
+                                    <th>掩码</th>
+                                    <th>下一跳</th>
+                                    <th>出接口</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr id="routeRow1">
+                                    <td>192.168.1.0</td>
+                                    <td>255.255.255.0</td>
+                                    <td>（直连）</td>
+                                    <td>eth0</td>
+                                </tr>
+                                <tr id="routeRow2">
+                                    <td>192.168.2.0</td>
+                                    <td>255.255.255.0</td>
+                                    <td>（直连）</td>
+                                    <td>eth1</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 操作记录 -->
+                <div>
+                    <label class="form-label fw-semibold text-muted small mb-1">
+                        <i class="fas fa-history me-1"></i> 操作记录
+                    </label>
+                    <div class="log-box border rounded p-2 bg-light" id="logBox">
+                        <div class="text-muted small" id="logPlaceholder">点击「下一步」开始演示...</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 页脚 -->
+<footer class="footer mt-auto py-3 bg-dark text-white text-center">
+    <div class="container">
+        <small>计算机网络知识体系交互式展示系统 &copy; 2026</small>
+    </div>
+</footer>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ================================================================ -->
+<!--  路由转发逻辑 — 全局作用域，onclick 可直接调用                     -->
+<!-- ================================================================ -->
+<script>
+// ==================== DOM 引用 ====================
+var targetIpInput = document.getElementById('targetIp');
+var nextBtn       = document.getElementById('nextBtn');
+var resetBtn      = document.getElementById('resetBtn');
+var stepDesc      = document.getElementById('stepDesc');
+var logBox        = document.getElementById('logBox');
+var logPlaceholder= document.getElementById('logPlaceholder');
+
+// 拓扑元素
+var cardH1     = document.getElementById('cardH1');
+var cardRouter = document.getElementById('cardRouter');
+var cardH2     = document.getElementById('cardH2');
+var pathH1R    = document.getElementById('pathH1R');   // H1→R 链路，用于高亮
+var pathRH2    = document.getElementById('pathRH2');   // R→H2 链路，用于高亮
+var packet1    = document.getElementById('packet1');
+var packet2    = document.getElementById('packet2');
+var routeRow2  = document.getElementById('routeRow2');
+
+// ==================== 网络配置 ====================
+var H1_IP   = '192.168.1.10';
+var H1_MASK = 24;
+var H1_GW   = '192.168.1.1';
+var H1_NET  = '192.168.1.0';
+
+var R_ETH0  = '192.168.1.1';
+var R_ETH1  = '192.168.2.1';
+
+var H2_IP   = '192.168.2.10';
+var H2_MASK = 24;
+var H2_GW   = '192.168.2.1';
+var H2_NET  = '192.168.2.0';
+
+// 路由表数据
+var routingTable = [
+    { network: '192.168.1.0', mask: '255.255.255.0', maskBits: 24, nextHop: '（直连）', iface: 'eth0' },
+    { network: '192.168.2.0', mask: '255.255.255.0', maskBits: 24, nextHop: '（直连）', iface: 'eth1' }
+];
+
+// ==================== 运行时状态 ====================
+var stepIndex = 0;      // 0=未开始, 1/2/3=步骤编号, 3=全部完成
+var targetIp  = '';
+var animating = false;
+var started   = false;  // 是否已通过 IP 验证
+
+// ==================== 工具函数 ====================
+
+function ipToInt(ip) {
+    var p = ip.split('.');
+    return ((+p[0] << 24) | (+p[1] << 16) | (+p[2] << 8) | +p[3]) >>> 0;
+}
+
+function intToIp(num) {
+    return [(num >> 24) & 0xFF, (num >> 16) & 0xFF, (num >> 8) & 0xFF, num & 0xFF].join('.');
+}
+
+function getNetwork(ip, maskBits) {
+    var ipNum = ipToInt(ip);
+    var mask  = (~0 << (32 - maskBits)) >>> 0;
+    return intToIp(ipNum & mask);
+}
+
+function isValidIp(ip) {
+    var p = ip.split('.');
+    if (p.length !== 4) return false;
+    for (var i = 0; i < 4; i++) {
+        var n = parseInt(p[i], 10);
+        if (isNaN(n) || n < 0 || n > 255) return false;
+    }
+    return true;
+}
+
+function sameSubnet(ip1, ip2, maskBits) {
+    return getNetwork(ip1, maskBits) === getNetwork(ip2, maskBits);
+}
+
+function lookupRoute(destIp) {
+    for (var i = 0; i < routingTable.length; i++) {
+        if (getNetwork(destIp, routingTable[i].maskBits) === routingTable[i].network) {
+            return routingTable[i];
+        }
+    }
+    return null;
+}
+
+// ==================== UI 辅助 ====================
+
+function addLog(text, color) {
+    if (logPlaceholder) { logPlaceholder.remove(); }
+    var div = document.createElement('div');
+    div.className = 'log-item';
+    div.innerHTML = '<span class="log-dot" style="background:' + (color || '#3498db') + ';"></span>' + text;
+    logBox.insertBefore(div, logBox.firstChild);
+    while (logBox.children.length > 8) {
+        logBox.removeChild(logBox.lastChild);
+    }
+}
+
+function clearLog() {
+    logBox.innerHTML = '<div class="text-muted small" id="logPlaceholder">点击「下一步」开始演示...</div>';
+    // 重新获取 placeholder 引用
+    logPlaceholder = document.getElementById('logPlaceholder');
+}
+
+/** 清除全部拓扑高亮 */
+function clearAllHighlights() {
+    cardH1.classList.remove('highlight-source', 'highlight-dest');
+    cardRouter.classList.remove('highlight-source', 'highlight-dest');
+    cardH2.classList.remove('highlight-source', 'highlight-dest');
+    pathH1R.classList.remove('highlight', 'done');
+    pathRH2.classList.remove('highlight', 'done');
+    packet1.classList.remove('flying', 'to-right');
+    packet2.classList.remove('flying', 'to-right');
+    routeRow2.classList.remove('matched');
+}
+
+function updateButtons() {
+    nextBtn.disabled  = animating || stepIndex >= 3;
+    resetBtn.disabled = animating;
+}
+
+// ==================== "下一步" 核心逻辑 ====================
+
+/**
+ * 三个步骤的定义。
+ * 索引 0 → 步骤 1（H1→R）
+ * 索引 1 → 步骤 2（R→H2）
+ * 索引 2 → 步骤 3（到达 H2）
+ */
+var stepDefs = [
+    {
+        title: '步骤 1：H1 发送至默认网关',
+        desc: 'H1（<code>' + H1_IP + '</code>）检查目标 IP（<code>' + H2_IP +
+              '</code>）与自身不在同一网段（' + H1_NET + '/' + H1_MASK +
+              '）→ 数据包发给默认网关（路由器 R 的 eth0: <strong>' + R_ETH0 + '</strong>）。',
+        log: 'H1 → 默认网关 ' + R_ETH0 + '（Router eth0）',
+        logColor: '#3498db',
+        run: function(done) {
+            // 高亮 H1→R 路径
+            pathH1R.classList.add('highlight');
+            cardH1.classList.add('highlight-source');
+            // 数据包飞行动画
+            packet1.classList.add('flying');
+            void packet1.offsetWidth;
+            packet1.classList.add('to-right');
+            setTimeout(function() {
+                packet1.classList.remove('flying', 'to-right');
+                cardH1.classList.remove('highlight-source');
+                pathH1R.classList.remove('highlight');
+                pathH1R.classList.add('done');
+                done();
+            }, 700);
+        }
+    },
+    {
+        title: '步骤 2：Router 查表转发',
+        desc: '路由器 R 查询静态路由表：匹配 <mark>192.168.2.0 / 24</mark>（直连），' +
+              '从 eth1（<strong>' + R_ETH1 + '</strong>）转发给 H2（<code>' + H2_IP + '</code>）。',
+        log: 'Router 查表匹配 192.168.2.0/24 → eth1 转发',
+        logColor: '#8e44ad',
+        run: function(done) {
+            // 高亮路由表匹配行
+            routeRow2.classList.add('matched');
+            // 高亮 R→H2 路径
+            pathRH2.classList.add('highlight');
+            cardRouter.classList.add('highlight-source');
+            // 数据包飞行动画
+            packet2.classList.add('flying');
+            void packet2.offsetWidth;
+            packet2.classList.add('to-right');
+            setTimeout(function() {
+                packet2.classList.remove('flying', 'to-right');
+                cardRouter.classList.remove('highlight-source');
+                pathRH2.classList.remove('highlight');
+                pathRH2.classList.add('done');
+                done();
+            }, 700);
+        }
+    },
+    {
+        title: '步骤 3：数据包到达 H2',
+        desc: '✅ <strong>数据包已成功送达 H2（' + H2_IP + '）！</strong><br>' +
+              '<small class="text-muted">完整路径：H1(' + H1_IP + ') → Router(' +
+              R_ETH0 + ' / ' + R_ETH1 + ') → H2(' + H2_IP + ')</small>',
+        log: '数据包到达 H2，转发完成',
+        logColor: '#27ae60',
+        run: function(done) {
+            // H2 到达脉冲
+            cardH2.classList.add('highlight-dest');
+            setTimeout(function() {
+                done();
+            }, 600);
+        }
+    }
+];
+
+/** "下一步"按钮 — 全局函数，onclick 直接调用 */
+function nextStep() {
+    if (animating) return;
+    if (stepIndex >= 3) return;
+
+    // —— 首次点击：验证目标 IP ——
+    if (!started) {
+        var ip = targetIpInput.value.trim();
+        if (!isValidIp(ip)) {
+            alert('请输入有效的 IP 地址！');
+            return;
+        }
+        targetIp = ip;
+
+        // 同网段检查
+        if (sameSubnet(H1_IP, targetIp, H1_MASK)) {
+            stepDesc.innerHTML = '⚠️ <strong>' + targetIp + '</strong> 与 H1 在同一网段（' +
+                H1_NET + '/' + H1_MASK + '），可直接通信，无需路由。请尝试输入其他网段的 IP。';
+            addLog(targetIp + ' 同网段，无需路由', '#95a5a6');
+            return;
+        }
+        // 路由表匹配检查
+        var route = lookupRoute(targetIp);
+        if (!route) {
+            stepDesc.innerHTML = '❌ 路由表中未找到到 <strong>' + targetIp +
+                '</strong> 的匹配路由，数据包无法转发。';
+            addLog('无匹配路由 → 丢包', '#e74c3c');
+            return;
+        }
+
+        // 验证通过
+        started = true;
+        targetIpInput.disabled = true;
+        clearAllHighlights();
+        clearLog();
+        stepIndex = 0;
+    }
+
+    // —— 执行当前步骤 ——
+    var def = stepDefs[stepIndex];
+
+    // 清除上一次的高亮（但保留 done 状态的链路）
+    cardH1.classList.remove('highlight-source', 'highlight-dest');
+    cardRouter.classList.remove('highlight-source', 'highlight-dest');
+    cardH2.classList.remove('highlight-source', 'highlight-dest');
+    pathH1R.classList.remove('highlight');
+    pathRH2.classList.remove('highlight');
+    packet1.classList.remove('flying', 'to-right');
+    packet2.classList.remove('flying', 'to-right');
+
+    // 更新步骤描述
+    stepDesc.innerHTML = '<strong>' + def.title + '</strong><br><small>' + def.desc + '</small>';
+
+    // 执行步骤动画
+    animating = true;
+    updateButtons();
+
+    def.run(function() {
+        // 动画完成
+        addLog(def.log, def.logColor);
+        stepIndex++;
+        animating = false;
+        updateButtons();
+
+        if (stepIndex >= 3) {
+            nextBtn.disabled = true;
+            stepDesc.innerHTML = '<strong>✅ 路由转发完成！</strong><br><small>' +
+                '数据包从 H1(' + H1_IP + ') 经 Router R 成功送达 H2(' + targetIp + ')。</small>';
+        }
+    });
+}
+
+// ==================== 重置 ====================
+
+/** "重置"按钮 — 全局函数 */
+function resetAll() {
+    if (animating) {
+        // 中断动画：暴力清除所有 transition 状态
+        packet1.classList.remove('flying', 'to-right');
+        packet2.classList.remove('flying', 'to-right');
+    }
+    animating = false;
+    stepIndex  = 0;
+    started    = false;
+    targetIp   = '';
+
+    clearAllHighlights();
+    clearLog();
+    stepDesc.innerHTML = '等待开始 — 点击「下一步」演示路由转发过程。';
+    targetIpInput.disabled = false;
+    targetIpInput.value = '192.168.2.10';
+
+    updateButtons();
+    nextBtn.disabled = false;
+}
+
+// ==================== 初始化 ====================
+updateButtons();
+</script>
+</body>
+</html>
