@@ -99,12 +99,12 @@
             </div>
             <!-- 图例 -->
             <div class="legend-row mt-2 small text-muted">
-                <span><span class="legend-dot" style="background:#c0392b;"></span>根节点</span>
-                <span><span class="legend-dot" style="background:#3498db;"></span>应用层</span>
-                <span><span class="legend-dot" style="background:#2ecc71;"></span>传输层</span>
-                <span><span class="legend-dot" style="background:#e67e22;"></span>网络层</span>
-                <span><span class="legend-dot" style="background:#9b59b6;"></span>数据链路层</span>
-                <span><span class="legend-dot" style="background:#1abc9c;"></span>物理层</span>
+                <span><span class="legend-dot" style="background:#f3f4f6;border:1px solid #999;"></span>根节点</span>
+                <span><span class="legend-dot" style="background:#dbeafe;border:1px solid #93c5fd;"></span>应用层</span>
+                <span><span class="legend-dot" style="background:#d1fae5;border:1px solid #6ee7b7;"></span>传输层</span>
+                <span><span class="legend-dot" style="background:#fed7aa;border:1px solid #fdba74;"></span>网络层</span>
+                <span><span class="legend-dot" style="background:#e9d5ff;border:1px solid #c4b5fd;"></span>数据链路层</span>
+                <span><span class="legend-dot" style="background:#fee2e2;border:1px solid #fca5a5;"></span>物理层</span>
                 <span class="text-muted">| 🖱️ 拖拽 · 滚轮缩放 · 点击查看详情</span>
             </div>
         </div>
@@ -145,41 +145,41 @@
 <script>
 // ==================== 图谱节点与边定义 ====================
 
-// ── 节点 ──
+// ── 节点 ──（圆角矩形卡片 + Emoji 图标）
 var nodes = [
     // 根
-    { name: '计算机网络', category: 0, symbolSize: 58, layer: 'root' },
+    { name: '计算机网络', category: 0, symbol: 'roundRect', symbolSize: [90, 36], layer: 'root' },
 
     // 五层
-    { name: '应用层',       category: 1, symbolSize: 44, layer: 'application' },
-    { name: '传输层',       category: 2, symbolSize: 44, layer: 'transport' },
-    { name: '网络层',       category: 3, symbolSize: 44, layer: 'network' },
-    { name: '数据链路层',   category: 4, symbolSize: 44, layer: 'datalink' },
-    { name: '物理层',       category: 5, symbolSize: 44, layer: 'physical' },
+    { name: '应用层',       category: 1, symbol: 'roundRect', symbolSize: [90, 36], layer: 'application' },
+    { name: '传输层',       category: 2, symbol: 'roundRect', symbolSize: [90, 36], layer: 'transport' },
+    { name: '网络层',       category: 3, symbol: 'roundRect', symbolSize: [90, 36], layer: 'network' },
+    { name: '数据链路层',   category: 4, symbol: 'roundRect', symbolSize: [90, 36], layer: 'datalink' },
+    { name: '物理层',       category: 5, symbol: 'roundRect', symbolSize: [90, 36], layer: 'physical' },
 
     // ─ 应用层协议 ─
-    { name: 'HTTP',  category: 1, symbolSize: 30, layer: 'application' },
-    { name: 'DNS',   category: 1, symbolSize: 30, layer: 'application' },
-    { name: 'FTP',   category: 1, symbolSize: 30, layer: 'application' },
+    { name: 'HTTP',  category: 1, symbol: 'roundRect', symbolSize: [90, 36], layer: 'application' },
+    { name: 'DNS',   category: 1, symbol: 'roundRect', symbolSize: [90, 36], layer: 'application' },
+    { name: 'FTP',   category: 1, symbol: 'roundRect', symbolSize: [90, 36], layer: 'application' },
 
     // ─ 传输层协议 ─
-    { name: 'TCP',   category: 2, symbolSize: 30, layer: 'transport' },
-    { name: 'UDP',   category: 2, symbolSize: 30, layer: 'transport' },
+    { name: 'TCP',   category: 2, symbol: 'roundRect', symbolSize: [90, 36], layer: 'transport' },
+    { name: 'UDP',   category: 2, symbol: 'roundRect', symbolSize: [90, 36], layer: 'transport' },
 
     // ─ 网络层协议 ─
-    { name: 'IP',    category: 3, symbolSize: 30, layer: 'network' },
-    { name: 'ICMP',  category: 3, symbolSize: 30, layer: 'network' },
-    { name: 'ARP',   category: 3, symbolSize: 30, layer: 'network' },
+    { name: 'IP',    category: 3, symbol: 'roundRect', symbolSize: [90, 36], layer: 'network' },
+    { name: 'ICMP',  category: 3, symbol: 'roundRect', symbolSize: [90, 36], layer: 'network' },
+    { name: 'ARP',   category: 3, symbol: 'roundRect', symbolSize: [90, 36], layer: 'network' },
 
     // ─ 数据链路层 ─
-    { name: '以太网', category: 4, symbolSize: 30, layer: 'datalink' },
-    { name: '交换机', category: 4, symbolSize: 30, layer: 'datalink' },
-    { name: 'MAC地址', category: 4, symbolSize: 30, layer: 'datalink' },
+    { name: '以太网', category: 4, symbol: 'roundRect', symbolSize: [90, 36], layer: 'datalink' },
+    { name: '交换机', category: 4, symbol: 'roundRect', symbolSize: [90, 36], layer: 'datalink' },
+    { name: 'MAC地址', category: 4, symbol: 'roundRect', symbolSize: [90, 36], layer: 'datalink' },
 
     // ─ 物理层 ─
-    { name: '双绞线', category: 5, symbolSize: 30, layer: 'physical' },
-    { name: '光纤',   category: 5, symbolSize: 30, layer: 'physical' },
-    { name: '中继器', category: 5, symbolSize: 30, layer: 'physical' }
+    { name: '双绞线', category: 5, symbol: 'roundRect', symbolSize: [90, 36], layer: 'physical' },
+    { name: '光纤',   category: 5, symbol: 'roundRect', symbolSize: [90, 36], layer: 'physical' },
+    { name: '中继器', category: 5, symbol: 'roundRect', symbolSize: [90, 36], layer: 'physical' }
 ];
 
 // ── 边 ──
@@ -216,11 +216,11 @@ var edges = [
     { source: '物理层', target: '中继器' },
 
     // ── 跨层关联 ──
-    { source: 'HTTP', target: 'TCP',   lineStyle: { type: 'dashed', color: '#bbb' } },
-    { source: 'FTP',  target: 'TCP',   lineStyle: { type: 'dashed', color: '#bbb' } },
-    { source: 'DNS',  target: 'UDP',   lineStyle: { type: 'dashed', color: '#bbb' } },
-    { source: 'ARP',  target: 'MAC地址', lineStyle: { type: 'dashed', color: '#bbb' } },
-    { source: 'IP',   target: '以太网',  lineStyle: { type: 'dashed', color: '#bbb' } }
+    { source: 'HTTP', target: 'TCP',   lineStyle: { type: 'dashed', color: '#94a3b8' } },
+    { source: 'FTP',  target: 'TCP',   lineStyle: { type: 'dashed', color: '#94a3b8' } },
+    { source: 'DNS',  target: 'UDP',   lineStyle: { type: 'dashed', color: '#94a3b8' } },
+    { source: 'ARP',  target: 'MAC地址', lineStyle: { type: 'dashed', color: '#94a3b8' } },
+    { source: 'IP',   target: '以太网',  lineStyle: { type: 'dashed', color: '#94a3b8' } }
 ];
 
 // ==================== ECharts 初始化 ====================
@@ -228,15 +228,39 @@ var edges = [
     var chartDom = document.getElementById('graphChart');
     var chart = echarts.init(chartDom);
 
-    // 分类颜色
+    // 分类颜色（浅色背景圆角卡片）
     var categories = [
-        { name: '根节点',     itemStyle: { color: '#c0392b' } },
-        { name: '应用层',     itemStyle: { color: '#3498db' } },
-        { name: '传输层',     itemStyle: { color: '#2ecc71' } },
-        { name: '网络层',     itemStyle: { color: '#e67e22' } },
-        { name: '数据链路层', itemStyle: { color: '#9b59b6' } },
-        { name: '物理层',     itemStyle: { color: '#1abc9c' } }
+        { name: '根节点',     itemStyle: { color: '#f3f4f6' } },
+        { name: '应用层',     itemStyle: { color: '#dbeafe' } },
+        { name: '传输层',     itemStyle: { color: '#d1fae5' } },
+        { name: '网络层',     itemStyle: { color: '#fed7aa' } },
+        { name: '数据链路层', itemStyle: { color: '#e9d5ff' } },
+        { name: '物理层',     itemStyle: { color: '#fee2e2' } }
     ];
+
+    // Emoji + 名称标签映射
+    var LABEL_MAP = {
+        '计算机网络': '📚 计算机网络',
+        '应用层': '🌐 应用层',
+        '传输层': '📡 传输层',
+        '网络层': '🖧 网络层',
+        '数据链路层': '🔌 数据链路层',
+        '物理层': '⚡ 物理层',
+        'HTTP': '📦 HTTP',
+        'DNS': '📡 DNS',
+        'FTP': '📁 FTP',
+        'TCP': '🔗 TCP',
+        'UDP': '✉️ UDP',
+        'IP': '🌐 IP',
+        'ICMP': '📡 ICMP',
+        'ARP': '🔍 ARP',
+        '以太网': '🔌 以太网',
+        '交换机': '🔀 交换机',
+        'MAC地址': '🪪 MAC地址',
+        '双绞线': '🧵 双绞线',
+        '光纤': '🔆 光纤',
+        '中继器': '📶 中继器'
+    };
 
     var option = {
         tooltip: {
@@ -277,10 +301,11 @@ var edges = [
             edges: edges,
             label: {
                 show: true,
-                position: 'right',
+                position: 'inside',
                 fontSize: 11,
-                color: '#333',
-                formatter: function(p) { return p.name; }
+                fontWeight: 'bold',
+                color: '#1f2937',
+                formatter: function(p) { return LABEL_MAP[p.name] || '📌 ' + p.name; }
             },
             labelLayout: { hideOverlap: true },
             force: {
@@ -291,13 +316,19 @@ var edges = [
             },
             emphasis: {
                 focus: 'adjacency',
-                lineStyle: { width: 4 },
-                itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,0,0,0.3)' }
+                lineStyle: { width: 3, color: '#f59e0b' },
+                itemStyle: {
+                    borderColor: '#f59e0b',
+                    borderWidth: 3,
+                    shadowBlur: 10,
+                    shadowColor: 'rgba(245,158,11,0.5)'
+                }
             },
             lineStyle: {
-                color: '#ccc',
-                curveness: 0.15,
-                opacity: 0.7
+                color: '#cbd5e1',
+                width: 1.5,
+                curveness: 0.2,
+                opacity: 0.6
             },
             edgeSymbol: ['none', 'none']
         }]

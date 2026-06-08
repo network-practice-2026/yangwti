@@ -173,3 +173,23 @@ body {
     padding: 10px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
+
+/* 路由拓扑图容器适配，消除横向滚动条 */
+.topology-wrap {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.2rem 0.8rem 0.6rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    /* 禁止横向滚动溢出 */
+    overflow-x: hidden;
+}
+.topo-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: auto;
+    width: 100%;
+    /* 整体缩放90%适配容器 */
+    transform: scale(0.9);
+    transform-origin: top center;
+}

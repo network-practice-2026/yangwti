@@ -7,6 +7,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- ECharts 5 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
     <style>
         /* ===== 场景页面专属样式 ===== */
         :root {
@@ -24,114 +26,10 @@
         .topology-wrap {
             background: #fff;
             border-radius: 12px;
-            padding: 1.2rem 0.8rem 0.6rem;
+            padding: 20px;
+            min-height: 350px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-            overflow-x: auto;
         }
-
-        /* ── 主行 + DNS行 ── */
-        .topo-grid {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-width: 750px;
-        }
-        .topo-main-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0;
-        }
-        .topo-dns-area {
-            display: flex;
-            align-items: flex-start;
-            justify-content: center;
-            margin-top: 0;
-            position: relative;
-            width: 100%;
-        }
-        .topo-dns-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            /* positioned below switch */
-        }
-
-        /* ── 设备卡片 ── */
-        .dev-card {
-            width: 110px;
-            background: #fff;
-            border: 3px solid #dee2e6;
-            border-radius: 10px;
-            text-align: center;
-            padding: 0.75rem 0.4rem 0.5rem;
-            transition: all 0.35s;
-            flex-shrink: 0;
-            z-index: 1;
-        }
-        .dev-card .dev-icon { font-size: 2rem; margin-bottom: 0.15rem; transition: color 0.35s; }
-        .dev-card .dev-name { font-weight: 700; font-size: 0.85rem; color: #2c3e50; }
-        .dev-card .dev-sub  { font-size: 0.65rem; color: #95a5a6; margin-top: 0.1rem; line-height: 1.3; }
-
-        .dev-h1      { border-color:#3498db; } .dev-h1 .dev-icon      { color:#3498db; }
-        .dev-switch  { border-color:#7f8c8d; } .dev-switch .dev-icon  { color:#7f8c8d; }
-        .dev-dns     { border-color:#e67e22; } .dev-dns .dev-icon     { color:#e67e22; }
-        .dev-router  { border-color:#8e44ad; } .dev-router .dev-icon  { color:#8e44ad; }
-        .dev-inet    { border-color:#16a085; } .dev-inet .dev-icon    { color:#16a085; }
-        .dev-web     { border-color:#2ecc71; } .dev-web .dev-icon     { color:#2ecc71; }
-
-        .dev-card.highlight-node {
-            border-color: #e67e22 !important;
-            box-shadow: 0 0 20px rgba(230,126,34,0.45);
-            transform: scale(1.06);
-            z-index: 3;
-        }
-        .dev-card.highlight-endpoint {
-            border-color: #27ae60 !important;
-            box-shadow: 0 0 18px rgba(39,174,96,0.5);
-        }
-
-        /* ── 链路 ── */
-        .link-h {
-            width: 55px;
-            height: 5px;
-            background: #dee2e6;
-            border-radius: 3px;
-            flex-shrink: 0;
-            transition: background 0.4s, box-shadow 0.4s;
-            position: relative;
-        }
-        .link-v {
-            width: 5px;
-            height: 40px;
-            background: #dee2e6;
-            border-radius: 3px;
-            transition: background 0.4s, box-shadow 0.4s;
-            margin: 0 auto;
-        }
-        .link-h.highlight, .link-v.highlight {
-            background: #3498db !important;
-            box-shadow: 0 0 14px rgba(52,152,219,0.6);
-        }
-        .link-h.broadcast-highlight, .link-v.broadcast-highlight {
-            background: #e74c3c !important;
-            box-shadow: 0 0 16px rgba(231,76,60,0.55);
-        }
-
-        /* 数据包点 */
-        .pkt-dot {
-            position: absolute;
-            width: 12px; height: 12px;
-            background: #e74c3c;
-            border: 2px solid #fff;
-            border-radius: 50%;
-            top: -4px; left: 0;
-            opacity: 0;
-            transition: left 0.6s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.15s;
-            z-index: 5;
-            box-shadow: 0 0 8px rgba(231,76,60,0.6);
-        }
-        .pkt-dot.fly { opacity: 1; left: calc(100% - 12px); }
 
         /* ── 控制面板 ── */
         .ctrl-panel {
@@ -183,10 +81,12 @@
             to   { box-shadow: 0 0 18px rgba(39,174,96,0.7); }
         }
 
-        @media (max-width: 991px) {
-            .dev-card { width: 90px; }
-            .dev-card .dev-icon { font-size: 1.5rem; }
-            .link-h { width: 30px; }
+        /* 图例小方块 */
+        .legend-box {
+            display: inline-block;
+            width: 14px; height: 14px;
+            border-radius: 3px;
+            vertical-align: middle;
         }
     </style>
 </head>
@@ -217,78 +117,13 @@
 <main class="container main-content">
     <div class="row g-4">
 
-        <!-- ===== 左侧：拓扑图 ===== -->
+        <!-- ===== 左侧：ECharts 拓扑图 ===== -->
         <div class="col-lg-7">
             <div class="topology-wrap">
                 <h6 class="text-center text-muted mb-2 text-uppercase small fw-bold">
                     <i class="fas fa-project-diagram me-1"></i> H1 访问 www.abc.com — 网络拓扑
                 </h6>
-                <div class="topo-grid">
-
-                    <!-- 主行：H1 — Switch — Router — Internet — Web -->
-                    <div class="topo-main-row">
-
-                        <!-- H1 -->
-                        <div class="dev-card dev-h1" id="node-H1">
-                            <div class="dev-icon"><i class="fas fa-desktop"></i></div>
-                            <div class="dev-name">H1</div>
-                            <div class="dev-sub">192.168.1.10</div>
-                        </div>
-
-                        <!-- 链路 H1↔S -->
-                        <div class="link-h" id="link-H1-S"><div class="pkt-dot" id="pkt-H1-S"></div></div>
-
-                        <!-- Switch S -->
-                        <div class="dev-card dev-switch" id="node-Switch">
-                            <div class="dev-icon"><i class="fas fa-code-branch"></i></div>
-                            <div class="dev-name">交换机 S</div>
-                            <div class="dev-sub">交换表初始为空</div>
-                        </div>
-
-                        <!-- 链路 S↔R -->
-                        <div class="link-h" id="link-S-R"><div class="pkt-dot" id="pkt-S-R"></div></div>
-
-                        <!-- Router R -->
-                        <div class="dev-card dev-router" id="node-Router">
-                            <div class="dev-icon"><i class="fas fa-network-wired"></i></div>
-                            <div class="dev-name">路由器 R</div>
-                            <div class="dev-sub">192.168.1.1 (LAN)</div>
-                        </div>
-
-                        <!-- 链路 R↔Internet -->
-                        <div class="link-h" id="link-R-Internet"><div class="pkt-dot" id="pkt-R-Internet"></div></div>
-
-                        <!-- Internet Cloud -->
-                        <div class="dev-card dev-inet" id="node-Internet">
-                            <div class="dev-icon"><i class="fas fa-cloud"></i></div>
-                            <div class="dev-name">Internet</div>
-                            <div class="dev-sub">☁️ 互联网</div>
-                        </div>
-
-                        <!-- 链路 Internet↔Web -->
-                        <div class="link-h" id="link-Internet-Web"><div class="pkt-dot" id="pkt-Internet-Web"></div></div>
-
-                        <!-- Web Server -->
-                        <div class="dev-card dev-web" id="node-Web">
-                            <div class="dev-icon"><i class="fas fa-globe"></i></div>
-                            <div class="dev-name">Web 服务器</div>
-                            <div class="dev-sub">www.abc.com<br>1.2.3.4</div>
-                        </div>
-                    </div>
-
-                    <!-- DNS 下沉区域：在 Switch 正下方 -->
-                    <div class="topo-dns-area mt-1" style="padding-left:185px;">
-                        <div class="topo-dns-col">
-                            <div class="link-v" id="link-DNS-S"><div class="pkt-dot" id="pkt-DNS-S" style="top:auto;bottom:0;left:-4px;transition:bottom 0.6s cubic-bezier(0.25,0.46,0.45,0.94),opacity 0.15s;"></div></div>
-                            <div class="dev-card dev-dns" id="node-DNS">
-                                <div class="dev-icon"><i class="fas fa-database"></i></div>
-                                <div class="dev-name">DNS 服务器</div>
-                                <div class="dev-sub">192.168.1.53</div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
+                <div id="topologyChart" style="width:100%; height:450px;"></div>
             </div>
             <!-- 图例 -->
             <div class="d-flex flex-wrap justify-content-center gap-3 mt-2 small text-muted">
@@ -297,8 +132,8 @@
                 <span><span style="color:#3498db;">●</span> TCP</span>
                 <span><span style="color:#27ae60;">●</span> HTTP</span>
                 <span>|</span>
-                <span><span class="link-h d-inline-block align-middle" style="width:16px;height:4px;background:#e74c3c;border-radius:2px;"></span> 广播</span>
-                <span><span class="link-h d-inline-block align-middle" style="width:16px;height:4px;background:#3498db;border-radius:2px;"></span> 单播</span>
+                <span><span class="legend-box" style="background:#f28522;"></span> 高亮路径</span>
+                <span><span class="legend-box" style="background:#ccc;"></span> 默认链路</span>
             </div>
         </div>
 
@@ -381,7 +216,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- ================================================================ -->
-<!--  内嵌 JSON 数据 + 场景控制逻辑                                     -->
+<!--  内嵌 JSON 数据 + 场景控制逻辑 + ECharts 拓扑图                    -->
 <!-- ================================================================ -->
 <script>
 // ==================== 内嵌 18 步 JSON 数据 ====================
@@ -458,7 +293,7 @@ var scenarioData = {
       "switchBehavior": "精确转发（已知MAC-R对应端口）",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["DNS", "Switch", "Router"]
+      "path": ["DNS", "Switch", "Router", "Internet"]
     },
     {
       "stepId": 7,
@@ -470,7 +305,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["Router", "Switch", "DNS"]
+      "path": ["Internet", "Router", "Switch", "DNS"]
     },
     {
       "stepId": 8,
@@ -482,7 +317,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["DNS", "Switch", "Router"]
+      "path": ["DNS", "Switch", "Router", "Internet"]
     },
     {
       "stepId": 9,
@@ -494,7 +329,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["Router", "Switch", "DNS"]
+      "path": ["Internet", "Router", "Switch", "DNS"]
     },
     {
       "stepId": 10,
@@ -506,7 +341,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["DNS", "Switch", "Router"]
+      "path": ["DNS", "Switch", "Router", "Internet"]
     },
     {
       "stepId": 11,
@@ -518,7 +353,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"}] },
-      "path": ["Router", "Switch", "DNS"]
+      "path": ["Internet", "Router", "Switch", "DNS"]
     },
     {
       "stepId": 12,
@@ -566,7 +401,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
-      "path": ["H1", "Switch", "Router"]
+      "path": ["H1", "Switch", "Router", "Internet", "Web"]
     },
     {
       "stepId": 16,
@@ -578,7 +413,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
-      "path": ["Router", "Switch", "H1"]
+      "path": ["Web", "Internet", "Router", "Switch", "H1"]
     },
     {
       "stepId": 17,
@@ -590,7 +425,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
-      "path": ["H1", "Switch", "Router"]
+      "path": ["H1", "Switch", "Router", "Internet", "Web"]
     },
     {
       "stepId": 18,
@@ -602,7 +437,7 @@ var scenarioData = {
       "switchBehavior": "精确转发",
       "switchTable": { "entries": [{"mac":"MAC-H1","port":"P1"},{"mac":"MAC-DNS","port":"P2"},{"mac":"MAC-R","port":"P3"}] },
       "arpTableH1": { "entries": [{"ip":"192.168.1.53","mac":"MAC-DNS"},{"ip":"192.168.1.1","mac":"MAC-R"}] },
-      "path": ["H1", "Switch", "Router"],
+      "path": ["H1", "Switch", "Router", "Internet", "Web"],
       "final": true,
       "conclusion": "HTTP 请求帧已到达交换机 S，通信过程结束"
     }
@@ -610,6 +445,110 @@ var scenarioData = {
 };
 
 var steps = scenarioData.steps;
+
+// ==================== ECharts 拓扑图 — 节点与边定义 ====================
+var topologyChart = null;
+
+// 固定坐标节点（基于 800x450 画布）— 圆角矩形卡片 + Emoji 图标
+var TOPO_NODES = [
+    { name: 'H1',       x: 100, y: 250, symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#dbeafe' }, _label: '🖥️ H1' },
+    { name: 'DNS',      x: 100, y: 80,  symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#d1fae5' }, _label: '📡 DNS' },
+    { name: 'Switch',   x: 300, y: 250, symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#e5e7eb' }, _label: '🔌 SW' },
+    { name: 'Router',   x: 500, y: 250, symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#fed7aa' }, _label: '📡 RTR' },
+    { name: 'Internet', x: 650, y: 180, symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#e9d5ff' }, _label: '☁️ INT' },
+    { name: 'Web',      x: 750, y: 250, symbol: 'roundRect', symbolSize: [80, 36], itemStyle: { color: '#fee2e2' }, _label: '🌐 WEB' }
+];
+
+var TOPO_EDGES = [
+    { source: 'H1',     target: 'Switch' },
+    { source: 'DNS',    target: 'Switch' },
+    { source: 'Router', target: 'Switch' },
+    { source: 'Router', target: 'Internet' },
+    { source: 'Internet', target: 'Web' }
+];
+
+// 深拷贝一份默认配置，供每次高亮时重置用
+function cloneNodes() {
+    return TOPO_NODES.map(function(n) {
+        return {
+            name: n.name,
+            x: n.x,
+            y: n.y,
+            symbol: n.symbol,
+            symbolSize: n.symbolSize,
+            itemStyle: { color: n.itemStyle.color },
+            label: { show: true, position: 'inside', fontSize: 12, fontWeight: 'bold', color: '#1f2937', formatter: n._label }
+        };
+    });
+}
+
+function cloneEdges() {
+    return TOPO_EDGES.map(function(e) {
+        return {
+            source: e.source,
+            target: e.target,
+            lineStyle: { color: '#9ca3af', width: 2, curveness: 0.2 }
+        };
+    });
+}
+
+// ==================== 高亮路径（ECharts 版本） ====================
+function highlightPath(step) {
+    if (!topologyChart) return;
+    var path = (step && step.path) ? step.path : [];
+
+    // 构建查找集合
+    var nodeSet = {};
+    path.forEach(function(n) { nodeSet[n] = true; });
+
+    var edgeSet = {};
+    for (var i = 0; i < path.length - 1; i++) {
+        var k1 = path[i] + '|' + path[i + 1];
+        var k2 = path[i + 1] + '|' + path[i];
+        edgeSet[k1] = true;
+        edgeSet[k2] = true;
+    }
+
+    // 重建节点
+    var newNodes = cloneNodes();
+    newNodes.forEach(function(node) {
+        if (nodeSet[node.name]) {
+            node.itemStyle = {
+                color: '#fef3c7',
+                borderColor: '#f59e0b',
+                borderWidth: 4,
+                shadowBlur: 10,
+                shadowColor: 'rgba(245,158,11,0.5)'
+            };
+            node.symbolSize = [88, 40];
+        }
+    });
+
+    // 重建边
+    var newEdges = cloneEdges();
+    newEdges.forEach(function(edge) {
+        var key = edge.source + '|' + edge.target;
+        if (edgeSet[key]) {
+            edge.lineStyle = { color: '#f59e0b', width: 4, curveness: 0.2 };
+        }
+    });
+
+    topologyChart.setOption({
+        series: [{
+            type: 'graph',
+            layout: 'none',
+            roam: true,
+            draggable: false,
+            data: newNodes,
+            edges: newEdges,
+            emphasis: {
+                focus: 'adjacency',
+                lineStyle: { width: 3 },
+                itemStyle: { shadowBlur: 16, shadowColor: 'rgba(0,0,0,0.3)' }
+            }
+        }]
+    });
+}
 
 // ==================== DOM 引用 ====================
 var curStepNum    = document.getElementById('curStepNum');
@@ -623,52 +562,9 @@ var switchTbody   = document.getElementById('switchTableBody');
 var arpTbody      = document.getElementById('arpTableBody');
 var conclusionArea= document.getElementById('conclusionArea');
 
-// 所有链路元素（ID → DOM）
-var linkElements = {};
-['link-H1-S','link-DNS-S','link-S-R','link-R-Internet','link-Internet-Web'].forEach(function(id) {
-    linkElements[id] = document.getElementById(id);
-});
-// 所有节点元素
-var nodeElements = {};
-['H1','Switch','DNS','Router','Internet','Web'].forEach(function(id) {
-    nodeElements[id] = document.getElementById('node-' + id);
-});
-// 所有数据包点
-var pktElements = {};
-['pkt-H1-S','pkt-DNS-S','pkt-S-R','pkt-R-Internet','pkt-Internet-Web'].forEach(function(id) {
-    pktElements[id] = document.getElementById(id);
-});
-
-// ==================== 链路名称映射 ====================
-// 将两个节点名映射到链路 ID（双向均支持）
-var linkMap = {
-    'H1-Switch':    'link-H1-S',
-    'Switch-H1':    'link-H1-S',
-    'DNS-Switch':   'link-DNS-S',
-    'Switch-DNS':   'link-DNS-S',
-    'Switch-Router': 'link-S-R',
-    'Router-Switch': 'link-S-R',
-    'Router-Internet': 'link-R-Internet',
-    'Internet-Router': 'link-R-Internet',
-    'Internet-Web': 'link-Internet-Web',
-    'Web-Internet': 'link-Internet-Web'
-};
-
-var pktMap = {
-    'H1-Switch':    'pkt-H1-S',
-    'Switch-H1':    'pkt-H1-S',
-    'DNS-Switch':   'pkt-DNS-S',
-    'Switch-DNS':   'pkt-DNS-S',
-    'Switch-Router': 'pkt-S-R',
-    'Router-Switch': 'pkt-S-R',
-    'Router-Internet': 'pkt-R-Internet',
-    'Internet-Router': 'pkt-R-Internet',
-    'Internet-Web': 'pkt-Internet-Web',
-    'Web-Internet': 'pkt-Internet-Web'
-};
-
 // ==================== 运行时状态 ====================
 var currentIdx = 0;   // 0=未开始, 1~18=步骤编号
+
 // ==================== 工具函数 ====================
 
 function protoBadge(p) {
@@ -684,71 +580,6 @@ function boolIcon(v) {
     return v
         ? '<span style="color:#e74c3c;">📢 广播</span>'
         : '<span style="color:#2980b9;">📨 单播</span>';
-}
-
-/** 根据 path 数组获取链路 ID 列表 */
-function getLinkIds(pathArr) {
-    var ids = [];
-    for (var i = 0; i < pathArr.length - 1; i++) {
-        var key = pathArr[i] + '-' + pathArr[i+1];
-        if (linkMap[key]) ids.push(linkMap[key]);
-    }
-    return ids;
-}
-
-function getPktIds(pathArr) {
-    var ids = [];
-    for (var i = 0; i < pathArr.length - 1; i++) {
-        var key = pathArr[i] + '-' + pathArr[i+1];
-        if (pktMap[key]) ids.push(pktMap[key]);
-    }
-    return ids;
-}
-
-/** 清除所有拓扑高亮 */
-function clearTopoHighlights() {
-    // 链路
-    Object.keys(linkElements).forEach(function(k) {
-        linkElements[k].classList.remove('highlight', 'broadcast-highlight');
-    });
-    // 节点
-    Object.keys(nodeElements).forEach(function(k) {
-        nodeElements[k].classList.remove('highlight-node', 'highlight-endpoint');
-    });
-    // 数据包点复位
-    Object.keys(pktElements).forEach(function(k) {
-        pktElements[k].classList.remove('fly');
-    });
-}
-
-/** 高亮拓扑路径 */
-function highlightPath(pathArr, isBroadcast) {
-    clearTopoHighlights();
-    var linkIds = getLinkIds(pathArr);
-    var pktIds  = getPktIds(pathArr);
-    var cls = isBroadcast ? 'broadcast-highlight' : 'highlight';
-
-    // 高亮链路
-    linkIds.forEach(function(id) {
-        if (linkElements[id]) linkElements[id].classList.add(cls);
-    });
-
-    // 高亮起点和终点节点
-    var startNode = pathArr[0];
-    var endNode   = pathArr[pathArr.length - 1];
-    if (nodeElements[startNode]) nodeElements[startNode].classList.add('highlight-node');
-    if (nodeElements[endNode])   nodeElements[endNode].classList.add('highlight-endpoint');
-
-    // 数据包飞行（逐个链路延迟）
-    pktIds.forEach(function(id, i) {
-        var el = pktElements[id];
-        if (!el) return;
-        // 先复位
-        el.classList.remove('fly');
-        setTimeout(function() {
-            el.classList.add('fly');
-        }, i * 300);
-    });
 }
 
 /** 渲染交换机表 */
@@ -820,7 +651,7 @@ function goToStep(n) {
         stepNameDisp.innerHTML = '点击「下一步」开始演示 H1 访问 www.abc.com 的完整通信过程。';
         detailPanel.style.display = 'none';
         conclusionArea.style.display = 'none';
-        clearTopoHighlights();
+        highlightPath({ path: [] });
         renderSwitchTable([]);
         renderArpTable([]);
     } else {
@@ -832,7 +663,7 @@ function goToStep(n) {
         renderSwitchTable(step.switchTable.entries);
         renderArpTable(step.arpTableH1.entries);
         renderConclusion(step);
-        highlightPath(step.path, step.broadcast);
+        highlightPath(step);
     }
 
     updateButtons();
@@ -857,6 +688,57 @@ function updateButtons() {
     nextBtn.disabled = (currentIdx >= 18);
     resetBtn.disabled = (currentIdx === 0);
 }
+
+// ==================== ECharts 初始化 ====================
+(function initTopologyChart() {
+    var chartDom = document.getElementById('topologyChart');
+    if (!chartDom) return;
+    topologyChart = echarts.init(chartDom);
+
+    var initNodes = cloneNodes();
+    var initEdges = cloneEdges();
+
+    topologyChart.setOption({
+        tooltip: {
+            trigger: 'item',
+            formatter: function(params) {
+                if (params.dataType === 'node') {
+                    var labels = {
+                        'H1': 'H1 — 客户端 (192.168.1.10)',
+                        'DNS': 'DNS 服务器 (192.168.1.53)',
+                        'Switch': '交换机 S',
+                        'Router': '路由器 R (192.168.1.1)',
+                        'Internet': 'Internet — 外部网络',
+                        'Web': 'Web 服务器 (1.2.3.4)'
+                    };
+                    return '<b>' + (labels[params.name] || params.name) + '</b>';
+                }
+                if (params.dataType === 'edge') {
+                    return params.data.source + ' ↔ ' + params.data.target;
+                }
+                return '';
+            }
+        },
+        series: [{
+            type: 'graph',
+            layout: 'none',
+            roam: true,
+            draggable: false,
+            data: initNodes,
+            edges: initEdges,
+            emphasis: {
+                focus: 'adjacency',
+                lineStyle: { width: 3 },
+                itemStyle: { shadowBlur: 16, shadowColor: 'rgba(0,0,0,0.3)' }
+            }
+        }]
+    });
+
+    // 窗口大小自适应
+    window.addEventListener('resize', function() {
+        if (topologyChart) topologyChart.resize();
+    });
+})();
 
 // ==================== 初始化 ====================
 goToStep(0);
