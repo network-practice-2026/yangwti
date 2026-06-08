@@ -386,5 +386,25 @@ function escapeHtml(str) {
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 </script>
+<!-- 导航栏自动活跃高亮 -->
+<script>
+(function() {
+    var path = window.location.pathname;
+    var links = document.querySelectorAll('.navbar .nav-link');
+    for (var i = 0; i < links.length; i++) {
+        links[i].classList.remove('active');
+    }
+    for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('href') === path) {
+            links[i].classList.add('active');
+            return;
+        }
+    }
+    if (path === '/' || path === '/index') {
+        var brand = document.querySelector('.navbar-brand');
+        if (brand) brand.classList.add('active');
+    }
+})();
+</script>
 </body>
 </html>

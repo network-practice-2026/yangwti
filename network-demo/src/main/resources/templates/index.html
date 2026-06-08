@@ -145,5 +145,26 @@
 
     <!-- Bootstrap 5 JS Bundle (含 Popper) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 导航栏自动活跃高亮 -->
+    <script>
+    (function() {
+        var path = window.location.pathname;
+        var links = document.querySelectorAll('.navbar .nav-link');
+        for (var i = 0; i < links.length; i++) {
+            links[i].classList.remove('active');
+        }
+        for (var i = 0; i < links.length; i++) {
+            if (links[i].getAttribute('href') === path) {
+                links[i].classList.add('active');
+                return;
+            }
+        }
+        // 首页 / 或 /index：高亮品牌 logo
+        if (path === '/' || path === '/index') {
+            var brand = document.querySelector('.navbar-brand');
+            if (brand) brand.classList.add('active');
+        }
+    })();
+    </script>
 </body>
 </html>
