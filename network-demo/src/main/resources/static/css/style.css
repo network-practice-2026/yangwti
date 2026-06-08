@@ -111,3 +111,32 @@ hr {
     margin-left: auto;
     margin-right: auto;
 }
+
+/* 知识库表格美化 */
+.knowledge-table {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.knowledge-table th {
+    background-color: #f5f7fa;
+}
+.knowledge-table tbody tr:nth-child(even) {
+    background-color: #f9fafb;
+}
+.knowledge-table tbody tr:hover {
+    background-color: #eef2ff;
+    transition: 0.2s;
+}
+.card {
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: none;
+}
+.btn {
+    border-radius: 20px;
+    padding: 5px 16px;
+}
+.form-control, .form-select {
+    border-radius: 20px;
+}
