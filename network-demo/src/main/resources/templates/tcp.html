@@ -15,10 +15,54 @@
             padding: 10px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.06);
             text-align: center;
+            position: relative;
         }
         .tcp-canvas-wrap canvas {
             max-width: 100%;
             height: auto;
+        }
+
+        /* ── 节点卡片（覆盖在 Canvas 上方）── */
+        .tcp-node-card {
+            position: absolute;
+            width: 105px;
+            border-radius: 12px;
+            padding: 8px 6px;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            z-index: 10;
+            pointer-events: none;
+            border: 3px solid transparent;
+        }
+        .client-card {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            left: 20.71%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .server-card {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            left: 79.29%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .tcp-node-card.highlight {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 14px rgba(245,158,11,0.5);
+        }
+        .card-icon-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 2px;
+        }
+        .card-state {
+            font-size: 0.7rem;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #555;
         }
         .control-panel {
             background: #fff;
@@ -139,6 +183,15 @@
         <div class="col-lg-7">
             <div class="tcp-canvas-wrap chart-container">
                 <canvas id="tcpCanvas" width="700" height="380"></canvas>
+                <!-- HTML 节点卡片（覆盖 Canvas 圆点） -->
+                <div class="tcp-node-card client-card" id="clientCard">
+                    <div class="card-icon-name">🖥️ 客户端</div>
+                    <div class="card-state">CLOSED</div>
+                </div>
+                <div class="tcp-node-card server-card" id="serverCard">
+                    <div class="card-icon-name">🖥️ 服务器</div>
+                    <div class="card-state">LISTEN</div>
+                </div>
             </div>
             <div class="d-flex flex-wrap justify-content-center gap-3 mt-2 small text-muted">
                 <span><span style="color:#f39c12;font-size:1.1em;">●</span> SYN</span>
@@ -243,6 +296,8 @@
 // ==================== DOM 引用 ====================
 const canvas        = document.getElementById('tcpCanvas');
 const ctx           = canvas.getContext('2d');
+const clientCard    = document.getElementById('clientCard');
+const serverCard    = document.getElementById('serverCard');
 const stepIndicator = document.getElementById('stepIndicator');
 const clientCell    = document.getElementById('clientStateCell');
 const serverCell    = document.getElementById('serverStateCell');
@@ -302,10 +357,32 @@ var PACKET_COLORS = {
 // ==================== Canvas 坐标常量 ====================
 var CX = 145, CY = 190;           // 客户端圆心
 var SX = 555, SY = 190;           // 服务器圆心
-var R  = 38;                      // 节点半径
+var R  = 52;                      // 卡片半宽（HTML 卡片 ≈ 105px）
 var LX = CX + R, LY = CY;         // 连线左端点（客户端右边缘）
 var RX = SX - R, RY = SY;         // 连线右端点（服务器左边缘）
 var LINE_LEN = RX - LX;           // 连线像素长度
+
+// ==================== 节点卡片同步 ====================
+
+/** 将 HTML 节点卡片与当前运行时状态同步 */
+function updateNodeCards() {
+    if (clientCard) {
+        var cs = clientCard.querySelector('.card-state');
+        if (cs) cs.textContent = clientState;
+    }
+    if (serverCard) {
+        var ss = serverCard.querySelector('.card-state');
+        if (ss) ss.textContent = serverState;
+    }
+    // 高亮切换
+    if (animating) {
+        if (clientCard) clientCard.classList.add('highlight');
+        if (serverCard) serverCard.classList.add('highlight');
+    } else {
+        if (clientCard) clientCard.classList.remove('highlight');
+        if (serverCard) serverCard.classList.remove('highlight');
+    }
+}
 
 // 动画报文绘制数据
 var animPacket = null;   // { type, dir(1=C→S, -1=S→C), progress(0~1) }
@@ -344,12 +421,11 @@ function draw() {
         drawAnimPacket();
     }
 
-    // —— 客户端 & 服务器节点 ——
-    drawNode(CX, CY, R, '#3498db', '客户端', clientState);
-    drawNode(SX, SY, R, '#2ecc71', '服务器', serverState);
-
     // —— 已传输报文标记（连线上下方的历史标签）——
     drawPacketMarkers();
+
+    // —— 同步 HTML 节点卡片 ——
+    updateNodeCards();
 }
 
 /** 绘制飘动中的报文 */
@@ -576,6 +652,9 @@ function refreshUI(stepDesc) {
     btnHReset.disabled = isIdle;
     btnWNext.disabled  = !(waveReady && currentStep < 4);
     btnWReset.disabled = (currentMode !== 'wave' || currentStep === 0);
+
+    // 同步节点卡片
+    updateNodeCards();
 }
 
 /** 在操作记录区域追加一条日志 */
