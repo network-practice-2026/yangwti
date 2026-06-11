@@ -43,22 +43,22 @@
 ## 页面截图
 
 ### 首页导航
-![首页导航](screenshots/index.png)
+![首页导航](network-demo/screenshots/index.png)
 
 ### TCP 三次握手与四次挥手
-![TCP 三次握手](screenshots/tcp.png)
+![TCP 三次握手](network-demo/screenshots/tcp.png)
 
 ### 路由转发
-![路由转发](screenshots/route.png)
+![路由转发](network-demo/screenshots/route.png)
 
 ### 综合场景模拟
-![综合场景模拟](screenshots/scenario.png)
+![综合场景模拟](network-demo/screenshots/scenario.png)
 
 ### 五层模型知识库
-![五层模型知识库](screenshots/knowledge.png)
+![五层模型知识库](network-demo/screenshots/knowledge.png)
 
 ### 知识图谱
-![知识图谱](screenshots/graph.png)
+![知识图谱](network-demo/screenshots/graph.png)
 
 ## 数据库说明
 系统使用 SQLite 数据库，数据库文件为 network.db（位于项目根目录）。首次运行时，Hibernate 会自动创建表 knowledge_point，并通过 CommandLineRunner 预置各层知识点数据。您也可以使用数据库管理工具（如 IDEA Database）直接查看和编辑数据。
