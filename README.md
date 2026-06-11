@@ -22,15 +22,18 @@
    ```bash
    git clone https://github.com/network-practice-2026/2023011561-yangwanting.git
    cd 2023011561-yangwanting/network-demo
+   ```
 2. 使用Maven下载依赖：
    ```bash
    mvn clean install
+   ```
 
 ## 启动运行方法
 1. 在IDE（如IntelliJ IDEA）中运行com.netlab.NetworkApplication类的main方法
 2. 或使用命令行：
    ```bash
    mvn spring-boot:run
+   ```
 3. 启动成功后，在浏览器中访问：http://localhost:8080
 
 ## 主要功能
